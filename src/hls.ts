@@ -1,4 +1,4 @@
-import Hls from 'hls.js';
+import Hls from 'hls.js/light';
 
 /** Startet einen HLS-Stream im Videoelement und gibt eine Funktion zum Abräumen zurück. */
 export function attachHls(video: HTMLVideoElement, url: string, onError: () => void): () => void {
