@@ -115,6 +115,11 @@ describe('traffic-card', () => {
     }
   });
 
+  it('nennt unten rechts die Version, damit erkennbar ist, welche Fassung läuft', async () => {
+    const el = await mount({ left: ['a'] });
+    expect(el.shadowRoot!.querySelector('.version')!.textContent).toMatch(/^v\d+\.\d+\.\d+$/);
+  });
+
   it('nimmt hass vor setConfig an, ohne zu werfen', () => {
     const el = document.createElement('traffic-card') as TrafficCard;
     expect(() => { el.hass = { states: {} }; }).not.toThrow();

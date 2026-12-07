@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { buildAttribution } from './attribution';
+import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
@@ -174,7 +175,16 @@ export class TrafficCard extends LitElement {
       color: #cfd3d7;
       pointer-events: none;
     }
+    .foot {
+      display: flex;
+      gap: 10px;
+      min-width: 0;
+      color: #6b7280;
+      font-size: 10px;
+    }
     .attribution {
+      flex: 1;
+      min-width: 0;
       color: #6b7280;
       font-size: 10px;
       white-space: nowrap;
@@ -379,7 +389,10 @@ export class TrafficCard extends LitElement {
         ${this.renderTravel(config)}
         ${this.renderMid(config)}
         <div class="frame">Meldungen, Abfahrten, Rhein und Wetter folgen</div>
-        <div class="attribution">${buildAttribution(visible)}</div>
+        <div class="foot">
+          <div class="attribution">${buildAttribution(visible)}</div>
+          <div class="version">v${version}</div>
+        </div>
       </div>
     `;
   }
