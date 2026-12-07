@@ -7,7 +7,7 @@ Stand: Abschnitt 1 von 5. Die Karte zeigt die Bilderwand (bis zu 16 Kamerabilder
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
 
-`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar und den Flughafen Köln/Bonn (17 öffentlich erreichbare Quellen). `catalog/catalog.example.json` zeigt nur das Format. Die Stadtkameras sind bewusst nur über die eingebettete Ansicht der Stadt Bonn eingetragen.
+`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar und den Flughafen Köln/Bonn (17 öffentlich erreichbare Quellen). `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
 
 ## 1. Probetest am Wandpanel
 
@@ -36,8 +36,8 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [bonn-45, bonn-123, bonn-125, bonn-156, bonn-68, bonn-70, nordbruecke, brassertufer]
-right: [kennedybruecke-live, siebengebirge, hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
+left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer]
+right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
 

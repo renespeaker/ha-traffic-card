@@ -7,11 +7,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=45",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "bonn-123",
@@ -19,11 +19,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=123",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "bonn-125",
@@ -31,11 +31,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=125",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "bonn-156",
@@ -43,11 +43,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=156",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "bonn-68",
@@ -55,11 +55,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=68",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "bonn-70",
@@ -67,11 +67,11 @@
       "url": "https://verkehrslage.bonn.de/view.html?cam=70",
       "group": "Stadt Bonn",
       "kind": "embed",
-      "access": "embed_only",
+      "access": "blocked",
       "interval_s": 20,
       "operator": "Bundesstadt Bonn",
       "attribution": "Verkehrskameras: Bundesstadt Bonn",
-      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+      "notes": "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
     },
     {
       "id": "kennedybruecke-live",
@@ -125,11 +125,11 @@
       "group": "Umland",
       "kind": "image",
       "url": "https://images.webcamgalore.com/2204-current-webcam-Bad-Godesberg.jpg",
-      "access": "direct",
+      "access": "blocked",
       "interval_s": 600,
       "operator": "webcamgalore",
       "attribution": "webcamgalore.com",
-      "notes": "Takt geschätzt."
+      "notes": "Getestet 07.12.2026: Bild lädt außerhalb der eigenen Seite nicht."
     },
     {
       "id": "hangelar-11",

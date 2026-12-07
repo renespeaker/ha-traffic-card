@@ -57,8 +57,12 @@ describe('mitgelieferter Katalog', () => {
     const { catalog, errors } = builtinCatalog();
     expect(errors).toEqual([]);
     const ids = new Set(catalog.sources.map((s) => s.id));
-    expect(DEFAULT_LEFT).toHaveLength(8);
-    expect(DEFAULT_RIGHT).toHaveLength(8);
-    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT]) expect(ids.has(id), id).toBe(true);
+    const usable = new Set(catalog.sources.filter((s) => s.access !== 'blocked').map((s) => s.id));
+    expect(DEFAULT_LEFT.length).toBeLessThanOrEqual(8);
+    expect(DEFAULT_RIGHT.length).toBeLessThanOrEqual(8);
+    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT]) {
+      expect(ids.has(id), id).toBe(true);
+      expect(usable.has(id), `${id} ist gesperrt`).toBe(true);
+    }
   });
 });

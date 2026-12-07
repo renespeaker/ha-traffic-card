@@ -586,11 +586,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=45",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "bonn-123",
@@ -598,11 +598,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=123",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "bonn-125",
@@ -610,11 +610,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=125",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "bonn-156",
@@ -622,11 +622,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=156",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "bonn-68",
@@ -634,11 +634,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=68",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "bonn-70",
@@ -646,11 +646,11 @@ var Fe = {
 			url: "https://verkehrslage.bonn.de/view.html?cam=70",
 			group: "Stadt Bonn",
 			kind: "embed",
-			access: "embed_only",
+			access: "blocked",
 			interval_s: 20,
 			operator: "Bundesstadt Bonn",
 			attribution: "Verkehrskameras: Bundesstadt Bonn",
-			notes: "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+			notes: "Getestet 07.12.2026: Die Stadt verbietet das Einbetten in fremde Seiten, der direkte Bildabruf wird mit 403 abgewiesen. Nur auf verkehrslage.bonn.de selbst sichtbar."
 		},
 		{
 			id: "kennedybruecke-live",
@@ -704,11 +704,11 @@ var Fe = {
 			group: "Umland",
 			kind: "image",
 			url: "https://images.webcamgalore.com/2204-current-webcam-Bad-Godesberg.jpg",
-			access: "direct",
+			access: "blocked",
 			interval_s: 600,
 			operator: "webcamgalore",
 			attribution: "webcamgalore.com",
-			notes: "Takt geschätzt."
+			notes: "Getestet 07.12.2026: Bild lädt außerhalb der eigenen Seite nicht."
 		},
 		{
 			id: "hangelar-11",
@@ -871,17 +871,11 @@ function Ke() {
 	return We(Fe);
 }
 var qe = [
-	"bonn-45",
-	"bonn-123",
-	"bonn-125",
-	"bonn-156",
-	"bonn-68",
-	"bonn-70",
+	"kennedybruecke-live",
+	"kennedybruecke-bild",
 	"nordbruecke",
 	"brassertufer"
 ], Je = [
-	"kennedybruecke-live",
-	"siebengebirge",
 	"hangelar-11",
 	"hangelar-29",
 	"hangelar-vorfeld",
