@@ -7,13 +7,16 @@ import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
 import { loadDepartures, type StopDepartures } from './departures';
 import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
-import { summarizeRoute, type EntityStates, type RouteSummary } from './travel';
+import { compareToUsual, usualMinutes, type StatisticRow } from './usual';
+import { median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
 
 const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
 const EXPAND_MS = 30_000;
 const INFO_MS = 300_000;
+const USUAL_MS = 3_600_000;
+const USUAL_DAYS = 29;
 const DEPARTURES_MS = 60_000;
 const MAX_STOPS = 3;
 const MAX_DEPARTURES = 4;
@@ -56,6 +59,10 @@ export class TrafficCard extends LitElement {
   @state() private info?: InfoData;
   private infoTimer?: ReturnType<typeof setInterval>;
   @state() private departures?: StopDepartures[];
+  /** Übliche Fahrzeit je Sensor für die laufende Stunde, aus dem Verlauf von Home Assistant. */
+  @state() private usual = new Map<string, number>();
+  private usualTimer?: ReturnType<typeof setInterval>;
+  private usualState: 'idle' | 'loading' | 'done' = 'idle';
   private departuresTimer?: ReturnType<typeof setInterval>;
   private infoRun = 0;
   @state() private activeToggle: string | null = readStoredToggle();
@@ -83,6 +90,7 @@ export class TrafficCard extends LitElement {
       --tc-accent: #2b6cb0;
       --tc-warn: #f59e0b;
       --tc-bad: #f87171;
+      --tc-good: #4ade80;
       display: block;
       position: relative;
       overflow: hidden;
@@ -99,6 +107,7 @@ export class TrafficCard extends LitElement {
       --tc-accent: #1d4ed8;
       --tc-warn: #b45309;
       --tc-bad: #b91c1c;
+      --tc-good: #15803d;
     }
     .stage.no-info {
       grid-template-rows: 26px 88px minmax(0, 1fr) 12px;
@@ -330,6 +339,28 @@ export class TrafficCard extends LitElement {
       font-weight: 400;
       color: var(--tc-muted);
     }
+    .rtime span.rdiff {
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tc-muted);
+      border: 1px solid var(--tc-line);
+    }
+    .rtime span.rdiff.warn {
+      color: var(--tc-warn);
+      border-color: var(--tc-warn);
+    }
+    .rtime span.rdiff.bad {
+      color: #fff;
+      background: var(--tc-bad);
+      border-color: var(--tc-bad);
+    }
+    .rtime span.rdiff.good {
+      color: var(--tc-good);
+      border-color: var(--tc-good);
+    }
     .rsub {
       font-size: 11px;
       color: var(--tc-muted);
@@ -372,6 +403,7 @@ export class TrafficCard extends LitElement {
     this._hass = value;
     this.applyTheme();
     this.updateTravel();
+    if (this.usualState === 'idle' && this.isConnected) void this.loadUsual();
   }
   get hass(): unknown {
     return this._hass;
@@ -380,6 +412,8 @@ export class TrafficCard extends LitElement {
   setConfig(raw: unknown): void {
     this.config = parseConfig(raw);
     this.mapIndex = 0;
+    this.usualState = 'idle';
+    this.usual = new Map();
     this.applyTheme();
     this.updateTravel();
     if (this.isConnected) this.startInfo();
@@ -406,6 +440,8 @@ export class TrafficCard extends LitElement {
       this.resizeObserver = new ResizeObserver(this.onResize);
       this.resizeObserver.observe(this);
     }
+    this.usualTimer = setInterval(() => void this.loadUsual(), USUAL_MS);
+    void this.loadUsual();
     this.measure();
     if (this.config) this.load();
     this.startInfo();
@@ -420,7 +456,9 @@ export class TrafficCard extends LitElement {
     clearInterval(this.clockTimer);
     clearInterval(this.infoTimer);
     clearInterval(this.departuresTimer);
-    this.infoTimer = this.departuresTimer = undefined;
+    clearInterval(this.usualTimer);
+    this.infoTimer = this.departuresTimer = this.usualTimer = undefined;
+    this.usualState = 'idle';
     this.infoRun++;
     this.retryTimer = this.expandTimer = this.clockTimer = undefined;
     window.removeEventListener('resize', this.onResize);
@@ -454,6 +492,37 @@ export class TrafficCard extends LitElement {
       const reason = message.startsWith(`${where}: `) ? message.slice(where.length + 2) : message;
       this.loadError = `Katalog nicht ladbar: ${where} (${reason})`;
       this.retryTimer = setTimeout(() => void this.load(), RETRY_MS);
+    }
+  }
+
+  /** Holt die stündlichen Mittelwerte der letzten vier Wochen; ohne Verlauf bleibt der Vergleich einfach weg. */
+  private async loadUsual(): Promise<void> {
+    const config = this.config;
+    const hass = this._hass as { callWS?: (message: Record<string, unknown>) => Promise<unknown> } | undefined;
+    const ids = [...new Set(config?.routes.slice(0, MAX_ROUTES).flatMap((r) => r.entities) ?? [])];
+    if (!config || typeof hass?.callWS !== 'function' || ids.length === 0 || this.usualState === 'loading') return;
+    this.usualState = 'loading';
+    const now = new Date();
+    try {
+      const result = (await hass.callWS({
+        type: 'recorder/statistics_during_period',
+        start_time: new Date(now.getTime() - USUAL_DAYS * 86_400_000).toISOString(),
+        end_time: now.toISOString(),
+        statistic_ids: ids,
+        period: 'hour',
+        types: ['mean'],
+      })) as Record<string, StatisticRow[] | undefined> | null;
+      if (config !== this.config) return;
+      const usual = new Map<string, number>();
+      for (const id of ids) {
+        const value = usualMinutes(result?.[id], now);
+        if (value !== null) usual.set(id, value);
+      }
+      this.usual = usual;
+    } catch {
+      this.usual = new Map();
+    } finally {
+      if (config === this.config && this.isConnected) this.usualState = 'done';
     }
   }
 
@@ -600,11 +669,16 @@ export class TrafficCard extends LitElement {
           const s = this.travel[index];
           const has = s !== undefined && s.minutes !== null;
           const sources = !has ? '' : s.count === 1 ? '1 Quelle' : `${s.min}–${s.max} · ${s.count} Quellen`;
+          const usual = median(route.entities.map((id) => this.usual.get(id)).filter((v): v is number => v !== undefined));
+          const compared = has && usual !== null ? compareToUsual(s.minutes as number, Math.round(usual)) : null;
           return html`
             <div class="route">
               <div class="rname">${route.name}</div>
-              <div class="rtime">${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}</div>
-              <div class="rsub">${[route.via, sources].filter((t) => t !== '').join(' · ')}</div>
+              <div class="rtime">
+                ${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}
+                ${compared ? html`<span class="rdiff ${compared.level}">${compared.label}</span>` : nothing}
+              </div>
+              <div class="rsub">${[route.via, compared && usual !== null ? `üblich ${Math.round(usual)}` : '', sources].filter((t) => t !== '').join(' · ')}</div>
             </div>
           `;
         })}

@@ -78,6 +78,8 @@ routes:
     entities: [sensor.bonn_zentrum_beuel]
 ```
 
+Vergleich mit dem Üblichen: Die Karte liest aus dem Verlauf von Home Assistant die stündlichen Mittelwerte der letzten vier Wochen und zeigt, wie die aktuelle Fahrzeit gegenüber derselben Stunde am selben Wochentag liegt („+8 min“, „wie üblich“). Das erscheint von selbst, sobald ein Sensor für diese Stunde mindestens zwei Vorwochen Verlauf hat.
+
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 
 ## 4. Infoband und Erscheinungsbild

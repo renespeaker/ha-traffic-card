@@ -168,6 +168,45 @@ describe('traffic-card', () => {
       expect(route).toContain('3 Quellen');
     });
 
+    it('vergleicht die Fahrzeit mit dem Üblichen aus dem Verlauf von Home Assistant', async () => {
+      vi.setSystemTime(new Date(2026, 11, 7, 8, 10));
+      const at = (daysAgo: number) => new Date(2026, 11, 7 - daysAgo, 8, 0).getTime();
+      const callWS = vi.fn(async (_message: unknown) => ({ 'sensor.a': [{ start: at(7), mean: 26 }, { start: at(14), mean: 30 }, { start: at(21), mean: 27 }] }));
+      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: '35' } }, callWS };
+      await settle(el);
+      const route = el.shadowRoot!.querySelector('.route')!;
+      expect(route.textContent!.replace(/\s+/g, ' ')).toContain('+8 min');
+      expect(route.textContent).toContain('üblich 27');
+      expect(route.querySelector('.rdiff')!.classList.contains('warn')).toBe(true);
+      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(callWS.mock.calls[0][0]).toMatchObject({ type: 'recorder/statistics_during_period', statistic_ids: ['sensor.a'], period: 'hour', types: ['mean'] });
+
+      el.hass = { states: { 'sensor.a': { state: '36' } }, callWS };
+      await settle(el);
+      expect(callWS).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(callWS).toHaveBeenCalledTimes(2);
+    });
+
+    it('holt das Übliche auch, wenn Home Assistant seine Daten schon vor dem Einhängen übergibt', async () => {
+      const callWS = vi.fn(async (_message: unknown) => ({}));
+      const el = document.createElement('traffic-card') as TrafficCard;
+      el.setConfig({ catalog_url: '/local/catalog.json', info: false, stops: [], routes: [{ name: 'R', entities: ['sensor.a'] }] });
+      el.hass = { states: {}, callWS };
+      document.body.appendChild(el);
+      await settle(el);
+      expect(callWS).toHaveBeenCalledTimes(1);
+    });
+
+    it('zeigt keinen Vergleich, wenn der Verlauf fehlt oder die Abfrage scheitert', async () => {
+      const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: '35' } }, callWS: vi.fn(async () => { throw new Error('nope'); }) };
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.rdiff')).toBeNull();
+      expect(el.shadowRoot!.querySelector('.route')!.textContent).toContain('35');
+    });
+
     it('zeigt „keine Daten“, wenn kein Sensor einen Wert liefert', async () => {
       const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
       el.hass = { states: { 'sensor.a': { state: 'unavailable' } } };
