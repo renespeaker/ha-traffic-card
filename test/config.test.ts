@@ -1,4 +1,4 @@
-import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT } from '../src/builtin';
+import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_TOGGLES } from '../src/builtin';
 import { fitScale, parseConfig } from '../src/config';
 
 describe('parseConfig', () => {
@@ -20,7 +20,7 @@ describe('parseConfig', () => {
 
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
-      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], map: [],
+      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], map: [], toggles: [],
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
   });
@@ -70,6 +70,28 @@ describe('Strecken und Karte', () => {
   });
 });
 
+describe('Umschalter', () => {
+  it('bietet beim mitgelieferten Katalog einen Umschalter für Köln, sonst keinen', () => {
+    expect(parseConfig({}).toggles).toEqual(DEFAULT_TOGGLES);
+    expect(parseConfig({ catalog_url: '/x' }).toggles).toEqual([]);
+    expect(parseConfig({ toggles: [] }).toggles).toEqual([]);
+  });
+
+  it('liest eigene Umschalter mit Name und mindestens einer Seite', () => {
+    expect(parseConfig({ toggles: [{ name: 'Köln', right: ['a'] }, { name: 'X', left: ['b'], right: ['c'] }] }).toggles).toEqual([
+      { name: 'Köln', right: ['a'] },
+      { name: 'X', left: ['b'], right: ['c'] },
+    ]);
+  });
+
+  it('lehnt fehlerhafte Umschalter mit einem Hinweis auf toggles ab', () => {
+    expect(() => parseConfig({ toggles: 'x' })).toThrow(/toggles/);
+    expect(() => parseConfig({ toggles: [{ name: 'X' }] })).toThrow(/toggles/);
+    expect(() => parseConfig({ toggles: [{ right: ['a'] }] })).toThrow(/toggles/);
+    expect(() => parseConfig({ toggles: [{ name: 'X', right: 'a' }] })).toThrow(/toggles/);
+  });
+});
+
 describe('fitScale', () => {
   it('passt die Entwurfsgröße 1280 × 1024 in den Behälter ein', () => {
     expect(fitScale(640, 512)).toBe(0.5);
@@ -91,7 +113,8 @@ describe('mitgelieferter Katalog', () => {
     const usable = new Set(catalog.sources.filter((s) => s.access !== 'blocked').map((s) => s.id));
     expect(DEFAULT_LEFT.length).toBeLessThanOrEqual(8);
     expect(DEFAULT_RIGHT.length).toBeLessThanOrEqual(8);
-    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT, ...DEFAULT_MAPS]) {
+    const toggled = DEFAULT_TOGGLES.flatMap((t) => [...(t.left ?? []), ...(t.right ?? [])]);
+    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT, ...DEFAULT_MAPS, ...toggled]) {
       expect(ids.has(id), id).toBe(true);
       expect(usable.has(id), `${id} ist gesperrt`).toBe(true);
     }

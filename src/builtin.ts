@@ -11,3 +11,8 @@ export const DEFAULT_LEFT = ['kennedybruecke-live', 'kennedybruecke-bild', 'nord
 export const DEFAULT_RIGHT = ['hangelar-11', 'hangelar-29', 'hangelar-vorfeld', 'flughafen-t1c', 'flughafen-t2', 'flughafen-cargo'];
 /** Karten für die Mitte; Antippen wechselt zur nächsten. */
 export const DEFAULT_MAPS = ['verkehr-nrw-bonn', 'verkehr-nrw-koeln-bonn'];
+
+/** Umschalter in der Kopfzeile: blendet statt der üblichen Seite andere Kacheln ein. */
+export const DEFAULT_TOGGLES: { name: string; left?: string[]; right?: string[] }[] = [
+  { name: 'Köln', right: ['koeln-08', 'koeln-20', 'koeln-09', 'koeln-10', 'koeln-13', 'koeln-19', 'koeln-07', 'koeln-21'] },
+];

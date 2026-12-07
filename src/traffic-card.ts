@@ -11,6 +11,24 @@ import './tile';
 const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
 const EXPAND_MS = 30_000;
+const TOGGLE_KEY = 'traffic-card-toggle';
+
+function readStoredToggle(): string | null {
+  try {
+    return localStorage.getItem(TOGGLE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeToggle(name: string | null): void {
+  try {
+    if (name === null) localStorage.removeItem(TOGGLE_KEY);
+    else localStorage.setItem(TOGGLE_KEY, name);
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+}
 const clockFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
 @customElement('traffic-card')
@@ -24,6 +42,7 @@ export class TrafficCard extends LitElement {
   @state() private scale = 1;
   @state() private clock = clockFormat.format(new Date());
   @state() private mapIndex = 0;
+  @state() private activeToggle: string | null = readStoredToggle();
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
   @state() private travel: RouteSummary[] = [];
   private travelKey = '';
@@ -70,6 +89,22 @@ export class TrafficCard extends LitElement {
     header .subtitle {
       color: #9aa0a6;
       flex: 1;
+    }
+    button.toggle {
+      align-self: center;
+      padding: 3px 12px;
+      border: 1px solid #3a424b;
+      border-radius: 12px;
+      background: transparent;
+      color: #9aa0a6;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.toggle[aria-pressed='true'] {
+      background: #2b6cb0;
+      border-color: #2b6cb0;
+      color: #fff;
     }
     header .clock {
       font-variant-numeric: tabular-nums;
@@ -284,6 +319,18 @@ export class TrafficCard extends LitElement {
     this.travel = travel;
   }
 
+  /** Die gerade gezeigten Kennungen je Seite; ein aktiver Umschalter ersetzt seine Seiten. */
+  private sides(config: CardConfig): { left: string[]; right: string[] } {
+    const toggle = config.toggles.find((t) => t.name === this.activeToggle);
+    return { left: this.shown(toggle?.left ?? config.left), right: this.shown(toggle?.right ?? config.right) };
+  }
+
+  private onToggleButton(name: string): void {
+    this.activeToggle = this.activeToggle === name ? null : name;
+    storeToggle(this.activeToggle);
+    this.setExpanded(null);
+  }
+
   private onMapToggle(event: Event): void {
     event.stopPropagation();
     const count = this.config?.map.length ?? 0;
@@ -363,12 +410,13 @@ export class TrafficCard extends LitElement {
   private renderMid(config: CardConfig) {
     if (this.loadError) return html`<div class="frame">${this.loadError}</div>`;
     if (!this.sources) return html`<div class="frame">Katalog wird geladen</div>`;
-    const inLeft = this.expandedId !== null && this.shown(config.left).includes(this.expandedId);
+    const { left, right } = this.sides(config);
+    const inLeft = this.expandedId !== null && left.includes(this.expandedId);
     return html`
       <div class="mid" @tc-toggle=${this.onToggle}>
-        ${this.renderSide('left', config.left, true)}
+        ${this.renderSide('left', left, true)}
         ${this.renderCenter(config)}
-        ${this.renderSide('right', config.right, !inLeft)}
+        ${this.renderSide('right', right, !inLeft)}
       </div>
     `;
   }
@@ -376,7 +424,8 @@ export class TrafficCard extends LitElement {
   protected override render() {
     const config = this.config;
     if (!config) return nothing;
-    const visible = [...this.shown(config.left), ...this.shown(config.right)]
+    const sides = this.sides(config);
+    const visible = [...sides.left, ...sides.right]
       .map((id) => this.sources?.get(id))
       .filter((s): s is Source => s !== undefined);
     return html`
@@ -384,6 +433,15 @@ export class TrafficCard extends LitElement {
         <header>
           <span class="title">${config.title}</span>
           <span class="subtitle">${config.subtitle}</span>
+          ${config.toggles.map(
+            (t) => html`<button
+              class="toggle"
+              aria-pressed=${this.activeToggle === t.name ? 'true' : 'false'}
+              @click=${() => this.onToggleButton(t.name)}
+            >
+              ${t.name}
+            </button>`,
+          )}
           <span class="clock">${this.clock}</span>
         </header>
         ${this.renderTravel(config)}

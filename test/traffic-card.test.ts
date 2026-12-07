@@ -201,6 +201,59 @@ describe('traffic-card', () => {
     });
   });
 
+  describe('Umschalter', () => {
+    const buttons = (el: TrafficCard) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('header button.toggle')];
+    const ids = (el: TrafficCard, name: 'left' | 'right') => tiles(el, name).map((t) => t.source?.id);
+    const config = { left: ['a'], right: ['b'], toggles: [{ name: 'Köln', right: ['c', 'd'] }] };
+    beforeEach(() => localStorage.clear());
+
+    it('zeigt ohne Umschalter keinen Knopf', async () => {
+      const el = await mount({ left: ['a'] });
+      expect(buttons(el)).toHaveLength(0);
+    });
+
+    it('blendet beim Antippen die Kacheln des Umschalters ein und beim zweiten Antippen wieder aus', async () => {
+      const el = await mount(config);
+      expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Köln']);
+      expect(buttons(el)[0].getAttribute('aria-pressed')).toBe('false');
+
+      buttons(el)[0].click();
+      await el.updateComplete;
+      expect(ids(el, 'right')).toEqual(['c', 'd']);
+      expect(ids(el, 'left')).toEqual(['a']);
+      expect(buttons(el)[0].getAttribute('aria-pressed')).toBe('true');
+
+      buttons(el)[0].click();
+      await el.updateComplete;
+      expect(ids(el, 'right')).toEqual(['b']);
+    });
+
+    it('merkt sich die Wahl über ein Neuladen hinweg', async () => {
+      const first = await mount(config);
+      buttons(first)[0].click();
+      await first.updateComplete;
+      first.remove();
+      const second = await mount(config);
+      expect(ids(second, 'right')).toEqual(['c', 'd']);
+    });
+
+    it('nennt in der Quellenzeile die eingeblendeten Quellen', async () => {
+      const el = await mount(config);
+      buttons(el)[0].click();
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector('.attribution')!.textContent!.trim()).toBe('Quelle A · Quelle B · Quelle D');
+    });
+
+    it('schließt eine vergrößerte Kachel beim Umschalten', async () => {
+      const el = await mount(config);
+      tiles(el, 'left')[0].shadowRoot!.querySelector<HTMLElement>('.hit')!.click();
+      await el.updateComplete;
+      buttons(el)[0].click();
+      await el.updateComplete;
+      expect(el.expandedId).toBeNull();
+    });
+  });
+
   describe('Vergrößern', () => {
     const tap = async (el: TrafficCard, tile: TcTile) => {
       tile.shadowRoot!.querySelector<HTMLElement>('.hit')!.click();

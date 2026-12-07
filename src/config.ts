@@ -1,4 +1,10 @@
-import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT } from './builtin';
+import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_TOGGLES } from './builtin';
+
+export interface ToggleConfig {
+  name: string;
+  left?: string[];
+  right?: string[];
+}
 
 export interface RouteConfig {
   name: string;
@@ -17,6 +23,8 @@ export interface CardConfig {
   routes: RouteConfig[];
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];
+  /** Knöpfe in der Kopfzeile, die andere Kacheln einblenden. */
+  toggles: ToggleConfig[];
 }
 
 export const MAX_ROUTES = 6;
@@ -48,6 +56,21 @@ function routeList(raw: unknown): RouteConfig[] {
   });
 }
 
+function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
+  if (raw === undefined) return builtin ? DEFAULT_TOGGLES.map((t) => ({ ...t })) : [];
+  const hint = 'traffic-card: toggles muss eine Liste von Umschaltern mit name und left und/oder right sein';
+  if (!Array.isArray(raw)) throw new Error(hint);
+  return raw.map((entry) => {
+    const t = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    const sidesOk = (t.left === undefined || isStringList(t.left)) && (t.right === undefined || isStringList(t.right));
+    if (typeof t.name !== 'string' || !sidesOk || (t.left === undefined && t.right === undefined)) throw new Error(hint);
+    const toggle: ToggleConfig = { name: t.name };
+    if (isStringList(t.left)) toggle.left = t.left;
+    if (isStringList(t.right)) toggle.right = t.right;
+    return toggle;
+  });
+}
+
 function mapList(raw: unknown, builtin: boolean): string[] {
   if (raw === undefined) return builtin ? [...DEFAULT_MAPS] : [];
   if (typeof raw === 'string') return [raw];
@@ -72,6 +95,7 @@ export function parseConfig(raw: unknown): CardConfig {
     right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
     routes: routeList(c.routes),
     map: mapList(c.map, c.catalog_url === undefined),
+    toggles: toggleList(c.toggles, useDefaults),
   };
 }
 

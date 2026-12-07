@@ -38,7 +38,9 @@ title: Lagebild
 subtitle: Bonn · Beuel
 left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
-# Kölner Kameras stehen im Katalog (koeln-07 … koeln-21), sind aber nicht in der Standardaufteilung
+toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
+  - name: Köln
+    right: [koeln-08, koeln-20, koeln-09, koeln-10, koeln-13, koeln-19, koeln-07, koeln-21]
 map: [verkehr-nrw-bonn, verkehr-nrw-koeln-bonn]   # Antippen wechselt die Karte; waze-bonn und waze-koeln-bonn gibt es auch
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
@@ -105,6 +107,7 @@ Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 - Ist ein Bild älter als das Doppelte seines Takts, wird es abgedunkelt.
 - Eingebettete Seiten mit Takt werden im Takt verdeckt neu geladen und erst getauscht, wenn sie fertig sind. Sie laufen eingesperrt (`sandbox`), können das Wandpanel also nicht auf eine andere Seite umleiten.
 - Lädt eine Quelle nicht, steht dort „keine Verbindung“. Bilder erholen sich beim nächsten Takt, spätestens nach 60 Sekunden; Videos werden alle 30 Sekunden neu versucht.
+- Ein Umschalter in der Kopfzeile (z. B. „Köln“) ersetzt eine Seite durch andere Kacheln; nochmal antippen stellt sie wieder her. Die Wahl bleibt nach dem Neuladen erhalten.
 - Antippen der Karte in der Mitte wechselt zur nächsten Karte (Bonn/Beuel, Bonn–Köln).
 - Antippen vergrößert eine Kachel über den Mittelteil. Nochmal antippen oder 30 Sekunden warten schließt sie.
 - Ist der Katalog nicht ladbar, steht die Adresse mit dem Grund auf dem Bildschirm; alle 60 Sekunden folgt ein neuer Versuch.
