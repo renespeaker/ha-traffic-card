@@ -1,11 +1,18 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import type { Source } from './catalog';
 import { attachHls } from './hls';
 import { intervalLabel, isStale, withCacheBuster } from './time';
 
 const STALE_CHECK_MS = 10_000;
 const VIDEO_RETRY_MS = 30_000;
+const IMAGE_RETRY_MS = 60_000;
+
+interface Frame {
+  key: number;
+  ready: boolean;
+}
 
 @customElement('tc-tile')
 export class TcTile extends LitElement {
@@ -16,8 +23,10 @@ export class TcTile extends LitElement {
   @state() private loaderSrc = '';
   @state() private shownSrc = '';
   @state() private failed = false;
+  @state() private frames: Frame[] = [];
 
   private lastOk: number | null = null;
+  private frameKey = 0;
   private reloadTimer?: ReturnType<typeof setInterval>;
   private staleTimer?: ReturnType<typeof setInterval>;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -49,6 +58,9 @@ export class TcTile extends LitElement {
     }
     :host([stale]) img.shown {
       opacity: 0.5;
+    }
+    iframe.pending {
+      opacity: 0;
     }
     img.loader {
       display: none;
@@ -126,8 +138,14 @@ export class TcTile extends LitElement {
 
   private start(): void {
     const src = this.usable;
-    if (!src || src.kind !== 'image') return;
+    if (!src) return;
     const interval = src.interval_s;
+    if (src.kind === 'embed') {
+      this.frames = [{ key: ++this.frameKey, ready: true }];
+      if (interval !== undefined) this.reloadTimer = setInterval(() => this.reloadFrame(), interval * 1000);
+      return;
+    }
+    if (src.kind !== 'image') return;
     if (interval === undefined) {
       this.loaderSrc = src.url;
       return;
@@ -137,6 +155,28 @@ export class TcTile extends LitElement {
       this.loaderSrc = withCacheBuster(src.url, Date.now());
     }, interval * 1000);
     this.staleTimer = setInterval(() => this.checkStale(), STALE_CHECK_MS);
+  }
+
+  /** Lädt die eingebettete Seite verdeckt neu; getauscht wird erst, wenn sie fertig ist. */
+  private reloadFrame(): void {
+    const shown = this.frames.filter((f) => f.ready).slice(-1);
+    this.frames = [...shown, { key: ++this.frameKey, ready: false }];
+  }
+
+  private onFrameLoad(frame: Frame): void {
+    if (!frame.ready) this.frames = [{ key: frame.key, ready: true }];
+  }
+
+  private onImageError(): void {
+    this.failed = true;
+    const src = this.usable;
+    const interval = src?.interval_s;
+    if (!src || (interval !== undefined && interval * 1000 <= IMAGE_RETRY_MS)) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      this.loaderSrc = withCacheBuster(src.url, Date.now());
+    }, IMAGE_RETRY_MS);
   }
 
   private stop(): void {
@@ -185,14 +225,25 @@ export class TcTile extends LitElement {
 
   private renderMedia(src: Source) {
     if (src.kind === 'embed') {
-      return html`<iframe src=${src.url} title=${src.name} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+      return repeat(
+        this.frames,
+        (frame) => frame.key,
+        (frame) => html`<iframe
+          class=${frame.ready ? 'shown' : 'pending'}
+          src=${src.url}
+          title=${src.name}
+          sandbox="allow-scripts allow-same-origin"
+          referrerpolicy="no-referrer-when-downgrade"
+          @load=${() => this.onFrameLoad(frame)}
+        ></iframe>`,
+      );
     }
     if (src.kind === 'hls') {
       return html`<video .muted=${true} autoplay playsinline @playing=${() => (this.failed = false)}></video>`;
     }
     return html`
       ${this.shownSrc ? html`<img class="shown" src=${this.shownSrc} alt=${src.name} />` : nothing}
-      <img class="loader" src=${this.loaderSrc} alt="" @load=${this.onImageLoad} @error=${() => (this.failed = true)} />
+      <img class="loader" src=${this.loaderSrc} alt="" @load=${this.onImageLoad} @error=${this.onImageError} />
     `;
   }
 

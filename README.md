@@ -52,7 +52,7 @@ right:
 
 `left` und `right` nennen Kennungen aus dem Katalog, je Seite werden höchstens acht gezeigt. Die Karte ist für 1280 × 1024 entworfen und verkleinert sich bei anderen Bildschirmen als Ganzes.
 
-Nach einer neuen Version der Datei den Browser am Wandpanel neu laden, sonst läuft die alte Fassung weiter.
+Nach einer neuen Version der Datei oder einer Änderung am Katalog den Browser am Wandpanel neu laden, sonst läuft die alte Fassung weiter.
 
 ## 3. Katalogformat
 
@@ -79,7 +79,8 @@ Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 
 - Bilder mit Takt werden im Takt neu geladen. Das alte Bild bleibt stehen, bis das neue fertig ist.
 - Ist ein Bild älter als das Doppelte seines Takts, wird es abgedunkelt.
-- Lädt eine Quelle nicht, steht dort „keine Verbindung“. Bilder erholen sich beim nächsten Takt, Videos werden alle 30 Sekunden neu versucht.
+- Eingebettete Seiten mit Takt werden im Takt verdeckt neu geladen und erst getauscht, wenn sie fertig sind. Sie laufen eingesperrt (`sandbox`), können das Wandpanel also nicht auf eine andere Seite umleiten.
+- Lädt eine Quelle nicht, steht dort „keine Verbindung“. Bilder erholen sich beim nächsten Takt, spätestens nach 60 Sekunden; Videos werden alle 30 Sekunden neu versucht.
 - Antippen vergrößert eine Kachel über den Mittelteil. Nochmal antippen oder 30 Sekunden warten schließt sie.
 - Ist der Katalog nicht ladbar, steht die Adresse mit dem Grund auf dem Bildschirm; alle 60 Sekunden folgt ein neuer Versuch.
 

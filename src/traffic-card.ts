@@ -153,6 +153,7 @@ export class TrafficCard extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.loadRun++;
+    this.expandedId = null;
     clearTimeout(this.retryTimer);
     clearTimeout(this.expandTimer);
     clearInterval(this.clockTimer);

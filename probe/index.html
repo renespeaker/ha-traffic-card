@@ -92,6 +92,8 @@
   function probeEmbed(src, box, set) {
     var frame = document.createElement('iframe');
     frame.title = src.name;
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin'); // wie in der Karte
+    frame.referrerPolicy = 'no-referrer-when-downgrade';
     frame.src = src.url;
     box.appendChild(frame);
     set('look', 'eingebettet (Inhalt bitte ansehen)');

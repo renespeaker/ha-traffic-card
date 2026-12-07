@@ -113,10 +113,70 @@ describe('tc-tile', () => {
     expect(el.hasAttribute('stale')).toBe(true);
   });
 
-  it('bettet eine Seite ein und lädt sie nicht nach', async () => {
-    const el = await mount({ source: source({ kind: 'embed', url: 'https://example.org/view', access: 'embed_only', interval_s: 20 }) });
+  const embed = (over: Partial<Source> = {}) => source({ kind: 'embed', url: 'https://example.org/view', access: 'embed_only', ...over });
+  const frames = (el: TcTile) => [...el.shadowRoot!.querySelectorAll('iframe')];
+
+  it('bettet eine Seite ohne Takt ein und lädt sie nicht nach', async () => {
+    const el = await mount({ source: embed() });
     expect(q<HTMLIFrameElement>(el, 'iframe')!.src).toBe('https://example.org/view');
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('sperrt eine eingebettete Seite ein, damit sie das Wandpanel nicht umleiten kann', async () => {
+    const el = await mount({ source: embed() });
+    expect(q(el, 'iframe')!.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
+  });
+
+  it('lädt eine eingebettete Seite mit Takt verdeckt neu und tauscht erst nach dem Laden', async () => {
+    const el = await mount({ source: embed({ interval_s: 20 }) });
+    const first = frames(el)[0];
+    vi.advanceTimersByTime(20_000);
+    await el.updateComplete;
+    expect(frames(el)).toHaveLength(2);
+    expect(frames(el)[0]).toBe(first);
+    expect(first.classList.contains('shown')).toBe(true);
+    const next = frames(el)[1];
+    expect(next.classList.contains('pending')).toBe(true);
+    expect(next.src).toBe('https://example.org/view');
+
+    next.dispatchEvent(new Event('load'));
+    await el.updateComplete;
+    expect(frames(el)).toEqual([next]);
+    expect(next.classList.contains('shown')).toBe(true);
+  });
+
+  it('hält höchstens eine verdeckte Seite vor, wenn das Laden hängt', async () => {
+    const el = await mount({ source: embed({ interval_s: 20 }) });
+    vi.advanceTimersByTime(60_000);
+    await el.updateComplete;
+    expect(frames(el)).toHaveLength(2);
+  });
+
+  it('versucht ein Bild ohne Takt 60 Sekunden nach einem Fehler erneut', async () => {
+    const el = await mount({ source: source() });
+    q(el, 'img.loader')!.dispatchEvent(new Event('error'));
+    vi.advanceTimersByTime(60_000);
+    await el.updateComplete;
+    expect(q<HTMLImageElement>(el, 'img.loader')!.src).toContain('t=1060000');
+    q(el, 'img.loader')!.dispatchEvent(new Event('load'));
+    await el.updateComplete;
+    expect(text(el)).not.toContain('keine Verbindung');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('wartet bei einem stündlichen Bild nach einem Fehler nur 60 Sekunden', async () => {
+    const el = await mount({ source: source({ interval_s: 3600 }) });
+    q(el, 'img.loader')!.dispatchEvent(new Event('error'));
+    vi.advanceTimersByTime(60_000);
+    await el.updateComplete;
+    expect(q<HTMLImageElement>(el, 'img.loader')!.src).toContain('t=1060000');
+  });
+
+  it('legt bei kurzem Takt keinen zusätzlichen Neuversuch an', async () => {
+    const el = await mount({ source: source({ interval_s: 20 }) });
+    q(el, 'img.loader')!.dispatchEvent(new Event('error'));
+    await el.updateComplete;
+    expect(vi.getTimerCount()).toBe(2);
   });
 
   it('fragt eine gesperrte Quelle nicht an', async () => {

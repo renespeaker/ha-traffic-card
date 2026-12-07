@@ -194,6 +194,15 @@ describe('traffic-card', () => {
       expect(el.expandedId).toBeNull();
     });
 
+    it('ist nach Entfernen und erneutem Einhängen wieder geschlossen', async () => {
+      const el = await mount({ left: ['a'] });
+      await tap(el, tiles(el, 'left')[0]);
+      el.remove();
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.expandedId).toBeNull();
+    });
+
     it('lässt nach dem Entfernen keinen Zeitgeber für das Schließen zurück', async () => {
       const el = await mount({ left: ['a'] });
       await tap(el, tiles(el, 'left')[0]);
