@@ -584,7 +584,7 @@ export class TrafficCard extends LitElement {
     const config = this.config;
     if (!config) return;
     const run = ++this.infoRun;
-    const info = await loadInfo((url) => fetch(url, { cache: 'no-store' }), { ...config.location, roads: config.roads });
+    const info = await loadInfo((url) => fetch(url, { cache: 'no-store' }), { ...config.location, roads: config.roads, ars: config.nina || undefined });
     if (run === this.infoRun) this.info = info;
   }
 
@@ -621,10 +621,15 @@ export class TrafficCard extends LitElement {
             <div class="fsub">${[w.label, `Wind ${w.wind_kmh} km/h`, sight].filter((t) => t !== '').join(' · ')}</div>
           `;
         })}
-        ${this.renderField('warnungen', 'Wetterwarnungen', info?.alerts, () => {
-          const alerts = info?.alerts ?? [];
-          if (alerts.length === 0) return html`<div class="fnone">keine Warnungen</div>`;
-          return alerts.slice(0, MAX_ALERTS).map((a) => html`<div class="fline ${a.severity === 'minor' ? '' : 'warning'}" title=${a.headline}>${a.event}</div>`);
+        ${this.renderField('warnungen', 'Warnungen', info && info.alerts === null && info.nina === null ? null : info, () => {
+          const alerts = [...(info?.nina ?? []), ...(info?.alerts ?? [])];
+          const down = [info?.nina === null ? 'NINA' : '', info?.alerts === null ? 'DWD' : ''].filter((t) => t !== '');
+          return html`
+            ${alerts.length === 0 && down.length === 0 ? html`<div class="fnone">keine Warnungen</div>` : nothing}
+            ${alerts.slice(0, MAX_ALERTS).map((a) => html`<div class="fline ${a.severity === 'minor' ? '' : 'warning'}" title=${a.headline}>${a.event}</div>`)}
+            ${alerts.length > MAX_ALERTS ? html`<div class="fsub">+${alerts.length - MAX_ALERTS} weitere</div>` : nothing}
+            ${down.map((name) => html`<div class="fnone">${name} nicht erreichbar</div>`)}
+          `;
         })}
       </div>
     `;

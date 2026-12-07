@@ -92,6 +92,7 @@ Das Infoband holt seine Werte alle fünf Minuten direkt aus offenen Quellen, ohn
 | Abfahrten | offene Fahrplanauskunft (EFA) des VRR, mit Echtzeit; jede Minute neu |
 | Pegel Bonn | PEGELONLINE der Wasserstraßen- und Schifffahrtsverwaltung |
 | Wetter, Wetterwarnungen | Deutscher Wetterdienst über Bright Sky |
+| Warnungen (NINA) | Warnmeldungen des Bundes für Bonn von `warnung.bund.de`, im selben Feld wie die Wetterwarnungen |
 
 Fällt eine Quelle aus, steht nur in ihrem Feld „nicht erreichbar“.
 
@@ -101,6 +102,7 @@ theme: auto            # auto folgt Home Assistant, sonst light oder dark
 info: true             # false blendet das Infoband aus und ruft nichts ab
 roads: [A59, A565, A562, A555]
 location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
+nina: '053140000000'   # Regionalschlüssel für NINA (Bonn), false schaltet NINA ab
 stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
   - { name: Nonnenpfad, id: 'de:05314:65343' }
   - { name: Gerhardstr., id: 'de:05314:65355' }

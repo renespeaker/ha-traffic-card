@@ -17,6 +17,8 @@ export interface Alert {
   headline: string;
   severity: string;
   expires: string;
+  /** Herausgeber bei NINA-Meldungen, z. B. MOWAS. */
+  source?: string;
 }
 export interface Notice {
   road: string;
@@ -29,12 +31,16 @@ export interface InfoData {
   pegel: Pegel | null;
   weather: Weather | null;
   alerts: Alert[] | null;
+  /** Warnmeldungen des Bundes (NINA) für das Gebiet. */
+  nina: Alert[] | null;
   notices: Notice[] | null;
 }
 export interface InfoOptions {
   lat: number;
   lon: number;
   roads: string[];
+  /** Amtlicher Regionalschlüssel für NINA, zwölf Stellen; ohne Angabe wird NINA nicht abgefragt. */
+  ars?: string;
 }
 export interface FetchResponse {
   ok: boolean;
@@ -43,7 +49,7 @@ export interface FetchResponse {
 }
 export type FetchFn = (url: string) => Promise<FetchResponse>;
 
-export const INFO_ATTRIBUTION = 'Autobahn GmbH · PEGELONLINE (WSV) · DWD über Bright Sky · Fahrplanauskunft VRR';
+export const INFO_ATTRIBUTION = 'Autobahn GmbH · PEGELONLINE (WSV) · DWD über Bright Sky · NINA (BBK) · Fahrplanauskunft VRR';
 
 const PEGEL_URL = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/BONN/W.json?includeCurrentMeasurement=true';
 const SEVERITY = ['minor', 'moderate', 'severe', 'extreme'];
@@ -97,6 +103,20 @@ export function parseAlerts(raw: unknown): Alert[] {
     .sort((a, b) => SEVERITY.indexOf(b.severity) - SEVERITY.indexOf(a.severity));
 }
 
+export function parseNina(raw: unknown): Alert[] {
+  if (!Array.isArray(raw)) return [];
+  const alerts: Alert[] = [];
+  for (const entry of raw) {
+    const item = record(entry);
+    const data = record(record(item.payload).data);
+    const headline = text(data.headline);
+    const title = text(record(item.i18nTitle).de) || headline;
+    if (title === '') continue;
+    alerts.push({ event: title, headline: headline || title, severity: text(data.severity).toLowerCase(), expires: '', source: text(data.provider) });
+  }
+  return alerts.sort((a, b) => SEVERITY.indexOf(b.severity) - SEVERITY.indexOf(a.severity));
+}
+
 /** Warnungen: alle laufenden. Sperrungen: nur laufende Sperrungen der Fahrbahn, keine einzelnen Auf- und Abfahrten. */
 export function parseAutobahn(raw: unknown, road: string, kind: 'warning' | 'closure'): Notice[] {
   const list = record(raw)[kind];
@@ -146,11 +166,15 @@ async function loadNotices(fetchFn: FetchFn, roads: string[]): Promise<Notice[] 
 /** Holt alle Felder unabhängig voneinander; eine ausgefallene Quelle leert nur ihr eigenes Feld. */
 export async function loadInfo(fetchFn: FetchFn, options: InfoOptions): Promise<InfoData> {
   const place = `lat=${options.lat}&lon=${options.lon}`;
-  const [pegel, weather, alerts, notices] = await Promise.all([
+  const ninaJob = options.ars
+    ? orNull(getJson(fetchFn, `https://warnung.bund.de/api31/dashboard/${encodeURIComponent(options.ars)}.json`).then(parseNina))
+    : Promise.resolve<Alert[] | null>([]);
+  const [pegel, weather, alerts, notices, nina] = await Promise.all([
     orNull(getJson(fetchFn, PEGEL_URL).then(parsePegel)),
     orNull(getJson(fetchFn, `https://api.brightsky.dev/current_weather?${place}`).then(parseWeather)),
     orNull(getJson(fetchFn, `https://api.brightsky.dev/alerts?${place}`).then(parseAlerts)),
     loadNotices(fetchFn, options.roads),
+    ninaJob,
   ]);
-  return { pegel, weather, alerts, notices };
+  return { pegel, weather, alerts, nina, notices };
 }

@@ -276,6 +276,7 @@ describe('traffic-card', () => {
   describe('Infoband', () => {
     const infoRoute = (url: string): unknown => {
       if (url.includes('pegelonline')) return { currentMeasurement: { value: 152, stateMnwMhw: 'normal', timestamp: 't' } };
+      if (url.includes('warnung.bund.de')) return [{ id: 'x', payload: { data: { headline: 'Rauchentwicklung in Beuel', provider: 'MOWAS', severity: 'Severe' } } }];
       if (url.includes('current_weather')) return { weather: { temperature: 0.5, condition: 'dry', icon: 'cloudy', wind_speed_10: 7.4, visibility: 11325 } };
       if (url.includes('/alerts')) return { alerts: [{ event_de: 'GLÄTTE', headline_de: 'Amtliche WARNUNG vor GLÄTTE', severity: 'minor', expires: 'x' }] };
       if (url.includes('/closure')) return { closure: [{ title: 'A565 | Bonn-Nord - Bonn-Beuel', subtitle: ' Meckenheim -> Bonn', future: false, display_type: 'CLOSURE' }] };
@@ -292,6 +293,7 @@ describe('traffic-card', () => {
       expect(band(el)).toContain('0,5 °C');
       expect(band(el)).toContain('bewölkt');
       expect(band(el)).toContain('GLÄTTE');
+      expect(band(el)).toContain('Rauchentwicklung in Beuel');
     });
 
     it('schreibt „nicht erreichbar“ nur in das Feld, dessen Quelle ausfällt', async () => {
@@ -307,6 +309,7 @@ describe('traffic-card', () => {
     it('sagt ausdrücklich, wenn es keine Meldungen und keine Warnungen gibt', async () => {
       fetchMock.mockImplementation(async (url: string) => {
         if (url.includes('/alerts')) return okResponse({ alerts: [] });
+        if (url.includes('warnung.bund.de')) return okResponse([]);
         if (url.includes('/closure')) return okResponse({ closure: [] });
         return okResponse(infoRoute(url));
       });
@@ -320,7 +323,7 @@ describe('traffic-card', () => {
       const el = await mount({ info: true, roads: ['A565'] });
       const before = fetchMock.mock.calls.length;
       await vi.advanceTimersByTimeAsync(300_000);
-      expect(fetchMock.mock.calls.length).toBe(before + 5);
+      expect(fetchMock.mock.calls.length).toBe(before + 6);
       el.remove();
       expect(vi.getTimerCount()).toBe(0);
     });

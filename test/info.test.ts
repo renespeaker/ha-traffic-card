@@ -1,4 +1,4 @@
-import { conditionLabel, loadInfo, parseAlerts, parseAutobahn, parsePegel, parseWeather } from '../src/info';
+import { conditionLabel, loadInfo, parseAlerts, parseAutobahn, parseNina, parsePegel, parseWeather } from '../src/info';
 
 const pegel = { unit: 'cm', currentMeasurement: { timestamp: '2026-12-07T22:30:00+01:00', value: 152.0, stateMnwMhw: 'normal' } };
 const weather = { weather: { temperature: 0.5, condition: 'dry', icon: 'cloudy', wind_speed_10: 1.8, visibility: 11325 } };
@@ -55,6 +55,24 @@ describe('parseAlerts', () => {
   });
 });
 
+describe('parseNina', () => {
+  const nina = [
+    { id: 'mow.1', payload: { data: { headline: 'Rauchentwicklung in Bonn-Beuel', provider: 'MOWAS', severity: 'Minor' } }, i18nTitle: { de: 'Rauchentwicklung in Bonn-Beuel – Fenster schließen' }, sent: '2026-12-07T20:00:00+01:00' },
+    { id: 'lhp.2', payload: { data: { headline: 'Hochwasserinformation Rhein', provider: 'LHP', severity: 'Severe' } } },
+    { id: 'kaputt' },
+  ];
+  it('liest Titel, Herausgeber und Schwere, die schwerste zuerst', () => {
+    expect(parseNina(nina)).toEqual([
+      { event: 'Hochwasserinformation Rhein', headline: 'Hochwasserinformation Rhein', severity: 'severe', expires: '', source: 'LHP' },
+      { event: 'Rauchentwicklung in Bonn-Beuel – Fenster schließen', headline: 'Rauchentwicklung in Bonn-Beuel', severity: 'minor', expires: '', source: 'MOWAS' },
+    ]);
+  });
+  it('gibt bei leerer oder unbekannter Antwort eine leere Liste zurück', () => {
+    expect(parseNina([])).toEqual([]);
+    expect(parseNina({})).toEqual([]);
+  });
+});
+
 describe('parseAutobahn', () => {
   it('nimmt bei Sperrungen nur laufende Sperrungen der Fahrbahn', () => {
     expect(parseAutobahn(closures, 'A565', 'closure')).toEqual([
@@ -76,12 +94,13 @@ describe('loadInfo', () => {
   const route = (url: string): unknown => {
     if (url.includes('pegelonline')) return pegel;
     if (url.includes('current_weather')) return weather;
+    if (url.includes('warnung.bund.de')) return [{ id: 'x', payload: { data: { headline: 'Probealarm', provider: 'MOWAS', severity: 'Minor' } } }];
     if (url.includes('/alerts')) return alerts;
     if (url.includes('/closure')) return closures;
     return warnings;
   };
   const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-  const options = { lat: 50.74, lon: 7.13, roads: ['A59', 'A565'] };
+  const options = { lat: 50.74, lon: 7.13, roads: ['A59', 'A565'], ars: '053140000000' };
 
   it('holt Pegel, Wetter, Warnungen und Meldungen, Warnungen der Autobahn vor Sperrungen', async () => {
     const fetchFn = vi.fn(async (url: string) => ok(route(url)));
@@ -89,6 +108,8 @@ describe('loadInfo', () => {
     expect(info.pegel?.cm).toBe(152);
     expect(info.weather?.label).toBe('bewölkt');
     expect(info.alerts).toHaveLength(2);
+    expect(info.nina!.map((n) => n.event)).toEqual(['Probealarm']);
+    expect(fetchFn.mock.calls.map((c) => c[0])).toContain('https://warnung.bund.de/api31/dashboard/053140000000.json');
     expect(info.notices!.map((n) => n.kind)).toEqual(['warning', 'closure']); // gleiche Meldung zweier Autobahnen nur einmal
     expect(fetchFn.mock.calls.map((c) => c[0])).toContain('https://api.brightsky.dev/current_weather?lat=50.74&lon=7.13');
     expect(fetchFn.mock.calls.map((c) => c[0])).toContain('https://verkehr.autobahn.de/o/autobahn/A565/services/closure');
@@ -105,6 +126,13 @@ describe('loadInfo', () => {
     expect(info.alerts).toBeNull();
     expect(info.weather).not.toBeNull();
     expect(info.notices).not.toBeNull();
+  });
+
+  it('fragt NINA nicht ab, wenn kein Gebiet genannt ist', async () => {
+    const fetchFn = vi.fn(async (url: string) => ok(route(url)));
+    const info = await loadInfo(fetchFn, { lat: 50.74, lon: 7.13, roads: [] });
+    expect(info.nina).toEqual([]);
+    expect(fetchFn.mock.calls.some((c) => c[0].includes('warnung.bund.de'))).toBe(false);
   });
 
   it('meldet die Meldungen als ausgefallen, wenn keine Autobahn antwortet', async () => {

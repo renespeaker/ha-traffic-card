@@ -36,7 +36,12 @@ export interface CardConfig {
   location: { lat: number; lon: number };
   /** Haltestellen für das Feld „Abfahrten“, höchstens drei werden gezeigt. */
   stops: StopConfig[];
+  /** Amtlicher Regionalschlüssel für NINA-Warnungen (zwölf Stellen), leer schaltet sie ab. */
+  nina: string;
 }
+
+/** Kreisfreie Stadt Bonn. */
+const DEFAULT_NINA = '053140000000';
 
 const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555'];
 /** Bonn-Beuel, auf zwei Stellen gerundet. */
@@ -97,6 +102,13 @@ function stopList(raw: unknown, builtin: boolean): StopConfig[] {
   });
 }
 
+function ninaOf(raw: unknown): string {
+  if (raw === undefined) return DEFAULT_NINA;
+  if (raw === false || raw === '') return '';
+  if (typeof raw === 'string' && /^\d{12}$/.test(raw)) return raw;
+  throw new Error('traffic-card: nina muss ein Regionalschlüssel mit zwölf Ziffern sein oder false');
+}
+
 function themeOf(raw: unknown): CardConfig['theme'] {
   if (raw === undefined) return 'auto';
   if (raw === 'auto' || raw === 'light' || raw === 'dark') return raw;
@@ -150,6 +162,7 @@ export function parseConfig(raw: unknown): CardConfig {
     roads: roadList(c.roads),
     location: locationOf(c.location),
     stops: stopList(c.stops, c.catalog_url === undefined),
+    nina: ninaOf(c.nina),
   };
 }
 
