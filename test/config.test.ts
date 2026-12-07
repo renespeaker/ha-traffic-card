@@ -1,8 +1,21 @@
+import { builtinCatalog, DEFAULT_LEFT, DEFAULT_RIGHT } from '../src/builtin';
 import { fitScale, parseConfig } from '../src/config';
 
 describe('parseConfig', () => {
-  it('verlangt catalog_url', () => {
-    expect(() => parseConfig({})).toThrow(/catalog_url/);
+  it('kommt ohne Angaben aus und nimmt dann den mitgelieferten Katalog mit Standardaufteilung', () => {
+    const c = parseConfig({});
+    expect(c.catalog_url).toBeUndefined();
+    expect(c.left).toEqual(DEFAULT_LEFT);
+    expect(c.right).toEqual(DEFAULT_RIGHT);
+  });
+
+  it('lehnt eine catalog_url ab, die keine Zeichenkette ist', () => {
+    expect(() => parseConfig({ catalog_url: 5 })).toThrow(/catalog_url/);
+  });
+
+  it('nimmt die Standardaufteilung nicht, wenn eine eigene Seite oder ein eigener Katalog genannt ist', () => {
+    expect(parseConfig({ left: ['a'] }).right).toEqual([]);
+    expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
   });
 
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
@@ -36,5 +49,16 @@ describe('fitScale', () => {
   it('bleibt bei 1, solange der Behälter keine Größe hat', () => {
     expect(fitScale(0, 0)).toBe(1);
     expect(fitScale(1280, 0)).toBe(1);
+  });
+});
+
+describe('mitgelieferter Katalog', () => {
+  it('ist fehlerfrei und enthält jede Kennung der Standardaufteilung', () => {
+    const { catalog, errors } = builtinCatalog();
+    expect(errors).toEqual([]);
+    const ids = new Set(catalog.sources.map((s) => s.id));
+    expect(DEFAULT_LEFT).toHaveLength(8);
+    expect(DEFAULT_RIGHT).toHaveLength(8);
+    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT]) expect(ids.has(id), id).toBe(true);
   });
 });

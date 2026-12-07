@@ -5,7 +5,7 @@ export default defineConfig({
     lib: {
       entry: 'src/traffic-card.ts',
       formats: ['es'],
-      fileName: () => 'traffic-card.js',
+      fileName: () => 'ha-traffic-card.js',
     },
     outDir: 'dist',
     emptyOutDir: true,

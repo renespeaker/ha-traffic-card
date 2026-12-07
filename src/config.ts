@@ -1,5 +1,8 @@
+import { DEFAULT_LEFT, DEFAULT_RIGHT } from './builtin';
+
 export interface CardConfig {
-  catalog_url: string;
+  /** Fehlt die Adresse, gilt der mitgelieferte Katalog. */
+  catalog_url?: string;
   title: string;
   subtitle: string;
   left: string[];
@@ -23,15 +26,16 @@ export function parseConfig(raw: unknown): CardConfig {
     throw new Error('traffic-card: Konfiguration fehlt');
   }
   const c = raw as Record<string, unknown>;
-  if (typeof c.catalog_url !== 'string' || c.catalog_url.trim() === '') {
-    throw new Error('traffic-card: catalog_url fehlt (Adresse der Katalogdatei)');
+  if (c.catalog_url !== undefined && (typeof c.catalog_url !== 'string' || c.catalog_url.trim() === '')) {
+    throw new Error('traffic-card: catalog_url muss die Adresse einer Katalogdatei sein');
   }
+  const useDefaults = c.catalog_url === undefined && c.left === undefined && c.right === undefined;
   return {
-    catalog_url: c.catalog_url,
+    catalog_url: c.catalog_url as string | undefined,
     title: typeof c.title === 'string' ? c.title : 'Lagebild',
     subtitle: typeof c.subtitle === 'string' ? c.subtitle : '',
-    left: idList(c.left, 'left'),
-    right: idList(c.right, 'right'),
+    left: useDefaults ? [...DEFAULT_LEFT] : idList(c.left, 'left'),
+    right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
   };
 }
 

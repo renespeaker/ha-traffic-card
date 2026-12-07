@@ -11,7 +11,7 @@ Stand: Abschnitt 1 von 5. Die Karte zeigt die Bilderwand (bis zu 16 Kamerabilder
 
 ## 1. Probetest am Wandpanel
 
-Der Probetest zeigt, welche Quellen sich am Wandpanel überhaupt einbinden lassen. Er braucht keinen Build.
+Der Probetest zeigt, welche Quellen sich am Wandpanel überhaupt einbinden lassen. Er ist freiwillig; die Karte zeigt dasselbe je Kachel.
 
 1. `probe/index.html` und `catalog/catalog.json` nach `/config/www/traffic-card/` kopieren.
 2. Am Wandpanel `http://ADRESSE-VON-HOME-ASSISTANT:8123/local/traffic-card/index.html` öffnen.
@@ -19,40 +19,33 @@ Der Probetest zeigt, welche Quellen sich am Wandpanel überhaupt einbinden lasse
 
 Quellen mit Fehler bekommen im Katalog `access: blocked` oder fliegen aus der Aufteilung.
 
-## 2. Einbindung
+## 2. Einbindung über HACS
 
-1. `dist/traffic-card.js` nach `/config/www/traffic-card/` kopieren (neben die `catalog.json`).
-2. In Home Assistant unter Einstellungen → Dashboards → Ressourcen `/local/traffic-card/traffic-card.js` als JavaScript-Modul eintragen.
-3. Eine Ansicht vom Typ `panel` anlegen, mit dieser Karte als einziger Karte:
+1. In Home Assistant HACS öffnen, oben rechts das Menü → „Benutzerdefinierte Repositories“.
+2. `https://github.com/renespeaker/ha-traffic-card` eintragen, Typ „Dashboard“, hinzufügen.
+3. „Traffic Card“ in HACS suchen und herunterladen. HACS trägt die Ressource `/hacsfiles/ha-traffic-card/ha-traffic-card.js` selbst ein.
+4. Browser neu laden, dann eine Ansicht vom Typ `panel` anlegen, mit dieser Karte als einziger Karte:
 
 ```yaml
 type: custom:traffic-card
-catalog_url: /local/traffic-card/catalog.json
+```
+
+Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Hangelar, Flughafen) in der Standardaufteilung. Alles Weitere ist freiwillig:
+
+```yaml
+type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left:
-  - kennung-1
-  - kennung-2
-  - kennung-3
-  - kennung-4
-  - kennung-5
-  - kennung-6
-  - kennung-7
-  - kennung-8
-right:
-  - kennung-9
-  - kennung-10
-  - kennung-11
-  - kennung-12
-  - kennung-13
-  - kennung-14
-  - kennung-15
-  - kennung-16
+left: [bonn-45, bonn-123, bonn-125, bonn-156, bonn-68, bonn-70, nordbruecke, brassertufer]
+right: [kennedybruecke-live, siebengebirge, hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
+# catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
 
 `left` und `right` nennen Kennungen aus dem Katalog, je Seite werden höchstens acht gezeigt. Die Karte ist für 1280 × 1024 entworfen und verkleinert sich bei anderen Bildschirmen als Ganzes.
 
-Nach einer neuen Version der Datei oder einer Änderung am Katalog den Browser am Wandpanel neu laden, sonst läuft die alte Fassung weiter.
+Ohne HACS: `dist/ha-traffic-card.js` nach `/config/www/traffic-card/` kopieren und `/local/traffic-card/ha-traffic-card.js` als JavaScript-Modul unter Einstellungen → Dashboards → Ressourcen eintragen.
+
+Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die alte Fassung weiter.
 
 ## 3. Katalogformat
 
@@ -102,4 +95,4 @@ npm run typecheck
 npm run build
 ```
 
-`dist/traffic-card.js` ist eingecheckt, damit die Datei ohne Build kopiert werden kann.
+`dist/ha-traffic-card.js` ist eingecheckt, damit die Datei ohne Build kopiert werden kann.

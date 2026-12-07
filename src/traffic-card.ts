@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { buildAttribution } from './attribution';
+import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
 import './tile';
@@ -134,6 +135,10 @@ export class TrafficCard extends LitElement {
     if (this.isConnected) this.load();
   }
 
+  static getStubConfig(): Record<string, unknown> {
+    return { title: 'Lagebild' };
+  }
+
   getCardSize(): number {
     return 12;
   }
@@ -171,13 +176,13 @@ export class TrafficCard extends LitElement {
   }
 
   private async load(): Promise<void> {
-    const url = this.config?.catalog_url;
-    if (url === undefined) return;
+    if (!this.config) return;
+    const url = this.config.catalog_url;
     const run = ++this.loadRun;
     clearTimeout(this.retryTimer);
     this.retryTimer = undefined;
     try {
-      const { catalog, errors } = await loadCatalog(url);
+      const { catalog, errors } = url === undefined ? builtinCatalog() : await loadCatalog(url);
       if (run !== this.loadRun) return;
       if (errors.length > 0) console.warn(`traffic-card: ${errors.length} Katalogeinträge übersprungen`, errors);
       this.sources = new Map(catalog.sources.map((s) => [s.id, s]));
@@ -185,8 +190,9 @@ export class TrafficCard extends LitElement {
     } catch (err) {
       if (run !== this.loadRun) return;
       const message = err instanceof Error ? err.message : String(err);
-      const reason = message.startsWith(`${url}: `) ? message.slice(url.length + 2) : message;
-      this.loadError = `Katalog nicht ladbar: ${url} (${reason})`;
+      const where = url ?? 'mitgelieferter Katalog';
+      const reason = message.startsWith(`${where}: `) ? message.slice(where.length + 2) : message;
+      this.loadError = `Katalog nicht ladbar: ${where} (${reason})`;
       this.retryTimer = setTimeout(() => void this.load(), RETRY_MS);
     }
   }

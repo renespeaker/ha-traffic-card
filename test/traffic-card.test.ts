@@ -1,4 +1,5 @@
 import '../src/traffic-card';
+import { DEFAULT_LEFT, DEFAULT_RIGHT } from '../src/builtin';
 import type { TrafficCard } from '../src/traffic-card';
 import type { TcTile } from '../src/tile';
 
@@ -119,9 +120,20 @@ describe('traffic-card', () => {
     expect(() => { el.hass = { states: {} }; }).not.toThrow();
   });
 
-  it('wirft in setConfig bei fehlender Katalogadresse', () => {
+  it('zeigt ohne Katalogadresse den mitgelieferten Katalog, ohne etwas abzurufen', async () => {
     const el = document.createElement('traffic-card') as TrafficCard;
-    expect(() => el.setConfig({})).toThrow(/catalog_url/);
+    el.setConfig({});
+    document.body.appendChild(el);
+    await settle(el);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(DEFAULT_LEFT);
+    expect(tiles(el, 'right').map((t) => t.source?.id)).toEqual(DEFAULT_RIGHT);
+  });
+
+  it('bietet Home Assistant eine Startkonfiguration ohne Pflichtangaben', () => {
+    const ctor = customElements.get('traffic-card') as unknown as { getStubConfig(): Record<string, unknown> };
+    const el = document.createElement('traffic-card') as TrafficCard;
+    expect(() => el.setConfig(ctor.getStubConfig())).not.toThrow();
   });
 
   it('meldet sich bei Home Assistant als Karte an und nennt ihre Größe', () => {
