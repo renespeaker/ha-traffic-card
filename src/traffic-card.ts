@@ -5,12 +5,18 @@ import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
+import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
 import { summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
 
 const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
 const EXPAND_MS = 30_000;
+const INFO_MS = 300_000;
+const MAX_NOTICES = 5;
+const MAX_ALERTS = 3;
+const PEGEL_STATE: Record<string, string> = { low: 'niedrig', normal: 'normal', high: 'hoch' };
+const de = (value: number): string => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const TOGGLE_KEY = 'traffic-card-toggle';
 
 function readStoredToggle(): string | null {
@@ -42,6 +48,10 @@ export class TrafficCard extends LitElement {
   @state() private scale = 1;
   @state() private clock = clockFormat.format(new Date());
   @state() private mapIndex = 0;
+  /** undefined, solange der erste Abruf läuft. */
+  @state() private info?: InfoData;
+  private infoTimer?: ReturnType<typeof setInterval>;
+  private infoRun = 0;
   @state() private activeToggle: string | null = readStoredToggle();
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
   @state() private travel: RouteSummary[] = [];
@@ -57,10 +67,82 @@ export class TrafficCard extends LitElement {
 
   static override styles = css`
     :host {
+      --tc-bg: #0b0e11;
+      --tc-panel: #14171a;
+      --tc-text: #e8eaed;
+      --tc-muted: #9aa0a6;
+      --tc-faint: #6b7280;
+      --tc-line: #2f353c;
+      --tc-soft-line: #22272d;
+      --tc-accent: #2b6cb0;
+      --tc-warn: #f59e0b;
+      --tc-bad: #f87171;
       display: block;
       position: relative;
       overflow: hidden;
-      background: #0b0e11;
+      background: var(--tc-bg);
+    }
+    :host([theme='light']) {
+      --tc-bg: #eef0f3;
+      --tc-panel: #ffffff;
+      --tc-text: #111827;
+      --tc-muted: #4b5563;
+      --tc-faint: #6b7280;
+      --tc-line: #c5cad1;
+      --tc-soft-line: #d8dce1;
+      --tc-accent: #1d4ed8;
+      --tc-warn: #b45309;
+      --tc-bad: #b91c1c;
+    }
+    .stage.no-info {
+      grid-template-rows: 26px 88px minmax(0, 1fr) 12px;
+    }
+    .info {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr 1.2fr 1.4fr;
+      gap: 10px;
+      min-height: 0;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 10px;
+      background: var(--tc-panel);
+      border-radius: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .flabel {
+      font-size: 11px;
+      color: var(--tc-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .fvalue {
+      font-size: 26px;
+      line-height: 1.1;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .fsub,
+    .fline {
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fsub,
+    .fnone {
+      color: var(--tc-muted);
+    }
+    .fline::before {
+      content: '●';
+      margin-right: 6px;
+      color: var(--tc-warn);
+    }
+    .fline.warning::before {
+      color: var(--tc-bad);
     }
     .stage {
       position: absolute;
@@ -74,7 +156,7 @@ export class TrafficCard extends LitElement {
       display: grid;
       grid-template-rows: 26px 88px minmax(0, 1fr) 132px 12px;
       gap: 10px;
-      color: #e8eaed;
+      color: var(--tc-text);
       font: 13px/1.25 system-ui, sans-serif;
     }
     header {
@@ -87,23 +169,23 @@ export class TrafficCard extends LitElement {
       font-weight: 600;
     }
     header .subtitle {
-      color: #9aa0a6;
+      color: var(--tc-muted);
       flex: 1;
     }
     button.toggle {
       align-self: center;
       padding: 3px 12px;
-      border: 1px solid #3a424b;
+      border: 1px solid var(--tc-line);
       border-radius: 12px;
       background: transparent;
-      color: #9aa0a6;
+      color: var(--tc-muted);
       font: inherit;
       font-size: 12px;
       cursor: pointer;
     }
     button.toggle[aria-pressed='true'] {
-      background: #2b6cb0;
-      border-color: #2b6cb0;
+      background: var(--tc-accent);
+      border-color: var(--tc-accent);
       color: #fff;
     }
     header .clock {
@@ -113,9 +195,9 @@ export class TrafficCard extends LitElement {
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px dashed #2f353c;
+      border: 1px dashed var(--tc-line);
       border-radius: 6px;
-      color: #6b7280;
+      color: var(--tc-faint);
       min-height: 0;
     }
     .mid {
@@ -136,7 +218,7 @@ export class TrafficCard extends LitElement {
       min-height: 0;
     }
     .slot.empty {
-      border: 1px dashed #22272d;
+      border: 1px dashed var(--tc-soft-line);
       border-radius: 6px;
     }
     .mid {
@@ -166,7 +248,7 @@ export class TrafficCard extends LitElement {
       flex-direction: column;
       justify-content: space-between;
       padding: 7px 10px;
-      background: #14171a;
+      background: var(--tc-panel);
       border-radius: 6px;
       min-width: 0;
     }
@@ -188,11 +270,11 @@ export class TrafficCard extends LitElement {
     .rtime span {
       font-size: 13px;
       font-weight: 400;
-      color: #9aa0a6;
+      color: var(--tc-muted);
     }
     .rsub {
       font-size: 11px;
-      color: #9aa0a6;
+      color: var(--tc-muted);
     }
     .center {
       position: relative;
@@ -214,13 +296,13 @@ export class TrafficCard extends LitElement {
       display: flex;
       gap: 10px;
       min-width: 0;
-      color: #6b7280;
+      color: var(--tc-faint);
       font-size: 10px;
     }
     .attribution {
       flex: 1;
       min-width: 0;
-      color: #6b7280;
+      color: var(--tc-faint);
       font-size: 10px;
       white-space: nowrap;
       overflow: hidden;
@@ -230,6 +312,7 @@ export class TrafficCard extends LitElement {
 
   set hass(value: unknown) {
     this._hass = value;
+    this.applyTheme();
     this.updateTravel();
   }
   get hass(): unknown {
@@ -239,7 +322,9 @@ export class TrafficCard extends LitElement {
   setConfig(raw: unknown): void {
     this.config = parseConfig(raw);
     this.mapIndex = 0;
+    this.applyTheme();
     this.updateTravel();
+    if (this.isConnected) this.startInfo();
     this.setExpanded(null);
     if (this.isConnected) this.load();
   }
@@ -265,6 +350,7 @@ export class TrafficCard extends LitElement {
     }
     this.measure();
     if (this.config) this.load();
+    this.startInfo();
   }
 
   override disconnectedCallback(): void {
@@ -274,6 +360,9 @@ export class TrafficCard extends LitElement {
     clearTimeout(this.retryTimer);
     clearTimeout(this.expandTimer);
     clearInterval(this.clockTimer);
+    clearInterval(this.infoTimer);
+    this.infoTimer = undefined;
+    this.infoRun++;
     this.retryTimer = this.expandTimer = this.clockTimer = undefined;
     window.removeEventListener('resize', this.onResize);
     this.resizeObserver?.disconnect();
@@ -307,6 +396,68 @@ export class TrafficCard extends LitElement {
       this.loadError = `Katalog nicht ladbar: ${where} (${reason})`;
       this.retryTimer = setTimeout(() => void this.load(), RETRY_MS);
     }
+  }
+
+  private applyTheme(): void {
+    const wanted = this.config?.theme ?? 'auto';
+    const haDark = (this._hass as { themes?: { darkMode?: boolean } } | undefined)?.themes?.darkMode;
+    this.setAttribute('theme', wanted === 'auto' ? (haDark === false ? 'light' : 'dark') : wanted);
+  }
+
+  private startInfo(): void {
+    clearInterval(this.infoTimer);
+    this.infoTimer = undefined;
+    if (!this.config?.info) return;
+    void this.refreshInfo();
+    this.infoTimer = setInterval(() => void this.refreshInfo(), INFO_MS);
+  }
+
+  private async refreshInfo(): Promise<void> {
+    const config = this.config;
+    if (!config) return;
+    const run = ++this.infoRun;
+    const info = await loadInfo((url) => fetch(url, { cache: 'no-store' }), { ...config.location, roads: config.roads });
+    if (run === this.infoRun) this.info = info;
+  }
+
+  private renderField(name: string, label: string, part: unknown, body: () => unknown) {
+    const content = this.info === undefined ? html`<div class="fnone">lädt</div>` : part === null ? html`<div class="fnone">nicht erreichbar</div>` : body();
+    return html`<div class="field ${name}"><div class="flabel">${label}</div>${content}</div>`;
+  }
+
+  private renderInfo() {
+    const info = this.info;
+    return html`
+      <div class="info">
+        ${this.renderField('meldungen', 'Meldungen Autobahn', info?.notices, () => {
+          const notices = info?.notices ?? [];
+          if (notices.length === 0) return html`<div class="fnone">keine Meldungen</div>`;
+          const more = notices.length - MAX_NOTICES;
+          return html`
+            ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
+            ${more > 0 ? html`<div class="fsub">+${more} weitere</div>` : nothing}
+          `;
+        })}
+        ${this.renderField('rhein', 'Rhein · Pegel Bonn', info?.pegel, () => html`
+          <div class="fvalue">${info?.pegel?.cm} cm</div>
+          <div class="fsub">${PEGEL_STATE[info?.pegel?.state ?? ''] ?? ''}</div>
+        `)}
+        ${this.renderField('wetter', 'Wetter', info?.weather, () => {
+          const w = info?.weather;
+          if (!w) return nothing;
+          const sight = w.visibility_m === null ? '' : w.visibility_m >= 1000 ? `Sicht ${Math.round(w.visibility_m / 1000)} km` : `Sicht ${Math.round(w.visibility_m)} m`;
+          return html`
+            <div class="fvalue">${de(w.temperature)} °C</div>
+            <div class="fsub">${[w.label, `Wind ${w.wind_kmh} km/h`, sight].filter((t) => t !== '').join(' · ')}</div>
+          `;
+        })}
+        ${this.renderField('warnungen', 'Wetterwarnungen', info?.alerts, () => {
+          const alerts = info?.alerts ?? [];
+          if (alerts.length === 0) return html`<div class="fnone">keine Warnungen</div>`;
+          return alerts.slice(0, MAX_ALERTS).map((a) => html`<div class="fline ${a.severity === 'minor' ? '' : 'warning'}" title=${a.headline}>${a.event}</div>`);
+        })}
+      </div>
+    `;
   }
 
   private updateTravel(): void {
@@ -429,7 +580,7 @@ export class TrafficCard extends LitElement {
       .map((id) => this.sources?.get(id))
       .filter((s): s is Source => s !== undefined);
     return html`
-      <div class="stage" style="transform: scale(${this.scale})">
+      <div class="stage ${config.info ? '' : 'no-info'}" style="transform: scale(${this.scale})">
         <header>
           <span class="title">${config.title}</span>
           <span class="subtitle">${config.subtitle}</span>
@@ -446,9 +597,9 @@ export class TrafficCard extends LitElement {
         </header>
         ${this.renderTravel(config)}
         ${this.renderMid(config)}
-        <div class="frame">Meldungen, Abfahrten, Rhein und Wetter folgen</div>
+        ${config.info ? this.renderInfo() : nothing}
         <div class="foot">
-          <div class="attribution">${buildAttribution(visible)}</div>
+          <div class="attribution">${[buildAttribution(visible), config.info ? INFO_ATTRIBUTION : ''].filter((t) => t !== '').join(' · ')}</div>
           <div class="version">v${version}</div>
         </div>
       </div>

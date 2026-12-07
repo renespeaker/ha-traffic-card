@@ -37,8 +37,8 @@ export class TcTile extends LitElement {
       display: block;
       position: relative;
       overflow: hidden;
-      background: #14171a;
-      color: #e8eaed;
+      background: var(--tc-panel, #14171a);
+      color: var(--tc-text, #e8eaed);
       border-radius: 6px;
       font: 11px/1.2 system-ui, sans-serif;
     }
@@ -73,8 +73,8 @@ export class TcTile extends LitElement {
       justify-content: center;
       text-align: center;
       padding: 4px;
-      background: #14171a;
-      color: #9aa0a6;
+      background: var(--tc-panel, #14171a);
+      color: var(--tc-muted, #9aa0a6);
     }
     .bar {
       position: absolute;
@@ -85,6 +85,7 @@ export class TcTile extends LitElement {
       gap: 6px;
       padding: 2px 5px;
       background: rgba(0, 0, 0, 0.6);
+      color: #fff;
       white-space: nowrap;
     }
     .name {

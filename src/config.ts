@@ -25,7 +25,19 @@ export interface CardConfig {
   map: string[];
   /** Knöpfe in der Kopfzeile, die andere Kacheln einblenden. */
   toggles: ToggleConfig[];
+  /** auto folgt dem Hell-/Dunkelmodus von Home Assistant. */
+  theme: 'auto' | 'light' | 'dark';
+  /** Infoband mit Meldungen, Rheinpegel, Wetter und Warnungen. */
+  info: boolean;
+  /** Autobahnen, deren Meldungen gezeigt werden. */
+  roads: string[];
+  /** Ort für Wetter und Warnungen. */
+  location: { lat: number; lon: number };
 }
+
+const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555'];
+/** Bonn-Beuel, auf zwei Stellen gerundet. */
+const DEFAULT_LOCATION = { lat: 50.74, lon: 7.13 };
 
 export const MAX_ROUTES = 6;
 
@@ -71,6 +83,29 @@ function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
   });
 }
 
+function themeOf(raw: unknown): CardConfig['theme'] {
+  if (raw === undefined) return 'auto';
+  if (raw === 'auto' || raw === 'light' || raw === 'dark') return raw;
+  throw new Error('traffic-card: theme muss auto, light oder dark sein');
+}
+
+function roadList(raw: unknown): string[] {
+  if (raw === undefined) return [...DEFAULT_ROADS];
+  if (!isStringList(raw) || raw.some((r) => !/^[AB]\d{1,3}$/.test(r))) {
+    throw new Error('traffic-card: roads muss eine Liste von Autobahnen sein, z. B. [A59, A565]');
+  }
+  return raw;
+}
+
+function locationOf(raw: unknown): { lat: number; lon: number } {
+  if (raw === undefined) return { ...DEFAULT_LOCATION };
+  const l = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (typeof l.lat !== 'number' || typeof l.lon !== 'number' || Math.abs(l.lat) > 90 || Math.abs(l.lon) > 180) {
+    throw new Error('traffic-card: location braucht lat und lon als Zahlen');
+  }
+  return { lat: l.lat, lon: l.lon };
+}
+
 function mapList(raw: unknown, builtin: boolean): string[] {
   if (raw === undefined) return builtin ? [...DEFAULT_MAPS] : [];
   if (typeof raw === 'string') return [raw];
@@ -96,6 +131,10 @@ export function parseConfig(raw: unknown): CardConfig {
     routes: routeList(c.routes),
     map: mapList(c.map, c.catalog_url === undefined),
     toggles: toggleList(c.toggles, useDefaults),
+    theme: themeOf(c.theme),
+    info: c.info !== false,
+    roads: roadList(c.roads),
+    location: locationOf(c.location),
   };
 }
 

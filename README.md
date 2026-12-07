@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 
-Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Das Band für Meldungen, Abfahrten, Rhein und Wetter ist noch ein Platzhalter.
+Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten steht ein Infoband mit Autobahnmeldungen, Rheinpegel Bonn, Wetter und Wetterwarnungen. Die Karte gibt es hell und dunkel.
 
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
@@ -80,7 +80,27 @@ routes:
 
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 
-## 4. Katalogformat
+## 4. Infoband und Erscheinungsbild
+
+Das Infoband holt seine Werte alle fünf Minuten direkt aus offenen Quellen, ohne Schlüssel:
+
+| Feld | Quelle |
+|---|---|
+| Meldungen Autobahn | Autobahn GmbH (`verkehr.autobahn.de`): laufende Warnungen und Sperrungen der Fahrbahn |
+| Rhein · Pegel Bonn | PEGELONLINE der Wasserstraßen- und Schifffahrtsverwaltung |
+| Wetter, Wetterwarnungen | Deutscher Wetterdienst über Bright Sky |
+
+Fällt eine Quelle aus, steht nur in ihrem Feld „nicht erreichbar“.
+
+```yaml
+type: custom:traffic-card
+theme: auto            # auto folgt Home Assistant, sonst light oder dark
+info: true             # false blendet das Infoband aus und ruft nichts ab
+roads: [A59, A565, A562, A555]
+location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
+```
+
+## 5. Katalogformat
 
 ```json
 { "version": 1, "sources": [ { "id": "…", "name": "…", "group": "…", "kind": "image", "url": "https://…", "access": "direct", "interval_s": 60 } ] }
@@ -101,7 +121,7 @@ Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die ec
 
 Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 
-## 5. Verhalten
+## 6. Verhalten
 
 - Bilder mit Takt werden im Takt neu geladen. Das alte Bild bleibt stehen, bis das neue fertig ist.
 - Ist ein Bild älter als das Doppelte seines Takts, wird es abgedunkelt.
@@ -112,7 +132,7 @@ Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 - Antippen vergrößert eine Kachel über den Mittelteil. Nochmal antippen oder 30 Sekunden warten schließt sie.
 - Ist der Katalog nicht ladbar, steht die Adresse mit dem Grund auf dem Bildschirm; alle 60 Sekunden folgt ein neuer Versuch.
 
-## 6. Prüfliste am Wandpanel
+## 7. Prüfliste am Wandpanel
 
 - [ ] Alle 16 Kacheln zeigen ein Bild oder „keine Verbindung“.
 - [ ] Nichts ist abgeschnitten, es gibt keine Rollbalken.

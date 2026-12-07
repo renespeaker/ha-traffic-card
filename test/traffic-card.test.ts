@@ -20,7 +20,7 @@ async function settle(el: TrafficCard): Promise<void> {
 
 async function mount(config: Record<string, unknown>): Promise<TrafficCard> {
   const el = document.createElement('traffic-card') as TrafficCard;
-  el.setConfig({ catalog_url: '/local/catalog.json', ...config });
+  el.setConfig({ catalog_url: '/local/catalog.json', info: false, ...config });
   document.body.appendChild(el);
   await settle(el);
   return el;
@@ -110,7 +110,7 @@ describe('traffic-card', () => {
 
   it('zeigt Titel, Untertitel und die Platzhalter der späteren Abschnitte', async () => {
     const el = await mount({ title: 'Lage Beuel', subtitle: 'Wandpanel' });
-    for (const t of ['Lage Beuel', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt', 'Meldungen, Abfahrten, Rhein und Wetter folgen']) {
+    for (const t of ['Lage Beuel', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt']) {
       expect(text(el)).toContain(t);
     }
   });
@@ -127,7 +127,7 @@ describe('traffic-card', () => {
 
   it('zeigt ohne Katalogadresse den mitgelieferten Katalog, ohne etwas abzurufen', async () => {
     const el = document.createElement('traffic-card') as TrafficCard;
-    el.setConfig({});
+    el.setConfig({ info: false });
     document.body.appendChild(el);
     await settle(el);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -198,6 +198,98 @@ describe('traffic-card', () => {
       const el = await mount({ left: ['a'] });
       expect(centerTile(el)).toBeNull();
       expect(text(el)).toContain('Verkehrslage folgt');
+    });
+  });
+
+  describe('Hell und Dunkel', () => {
+    it('ist ohne Angaben dunkel', async () => {
+      const el = await mount({});
+      expect(el.getAttribute('theme')).toBe('dark');
+    });
+
+    it('folgt in der Einstellung auto dem Modus von Home Assistant', async () => {
+      const el = await mount({});
+      el.hass = { themes: { darkMode: false } };
+      await el.updateComplete;
+      expect(el.getAttribute('theme')).toBe('light');
+      el.hass = { themes: { darkMode: true } };
+      await el.updateComplete;
+      expect(el.getAttribute('theme')).toBe('dark');
+    });
+
+    it('bleibt bei fester Vorgabe hell oder dunkel, egal was Home Assistant meldet', async () => {
+      const light = await mount({ theme: 'light' });
+      light.hass = { themes: { darkMode: true } };
+      await light.updateComplete;
+      expect(light.getAttribute('theme')).toBe('light');
+      const dark = await mount({ theme: 'dark' });
+      dark.hass = { themes: { darkMode: false } };
+      await dark.updateComplete;
+      expect(dark.getAttribute('theme')).toBe('dark');
+    });
+
+    it('lehnt eine unbekannte Vorgabe ab', () => {
+      const el = document.createElement('traffic-card') as TrafficCard;
+      expect(() => el.setConfig({ theme: 'bunt' })).toThrow(/theme/);
+    });
+  });
+
+  describe('Infoband', () => {
+    const infoRoute = (url: string): unknown => {
+      if (url.includes('pegelonline')) return { currentMeasurement: { value: 152, stateMnwMhw: 'normal', timestamp: 't' } };
+      if (url.includes('current_weather')) return { weather: { temperature: 0.5, condition: 'dry', icon: 'cloudy', wind_speed_10: 7.4, visibility: 11325 } };
+      if (url.includes('/alerts')) return { alerts: [{ event_de: 'GLÄTTE', headline_de: 'Amtliche WARNUNG vor GLÄTTE', severity: 'minor', expires: 'x' }] };
+      if (url.includes('/closure')) return { closure: [{ title: 'A565 | Bonn-Nord - Bonn-Beuel', subtitle: ' Meckenheim -> Bonn', future: false, display_type: 'CLOSURE' }] };
+      if (url.includes('/warning')) return { warning: [] };
+      return catalog;
+    };
+    const band = (el: TrafficCard) => el.shadowRoot!.querySelector('.info')!.textContent!.replace(/\s+/g, ' ');
+
+    it('zeigt Meldungen, Rheinpegel, Wetter und Warnungen', async () => {
+      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
+      const el = await mount({ info: true, roads: ['A565'] });
+      expect(band(el)).toContain('A565 | Bonn-Nord - Bonn-Beuel');
+      expect(band(el)).toContain('152 cm');
+      expect(band(el)).toContain('0,5 °C');
+      expect(band(el)).toContain('bewölkt');
+      expect(band(el)).toContain('GLÄTTE');
+    });
+
+    it('schreibt „nicht erreichbar“ nur in das Feld, dessen Quelle ausfällt', async () => {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('pegelonline')) throw new TypeError('Failed to fetch');
+        return okResponse(infoRoute(url));
+      });
+      const el = await mount({ info: true, roads: ['A565'] });
+      expect(el.shadowRoot!.querySelector('.field.rhein')!.textContent).toContain('nicht erreichbar');
+      expect(el.shadowRoot!.querySelector('.field.wetter')!.textContent).toContain('0,5 °C');
+    });
+
+    it('sagt ausdrücklich, wenn es keine Meldungen und keine Warnungen gibt', async () => {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.includes('/alerts')) return okResponse({ alerts: [] });
+        if (url.includes('/closure')) return okResponse({ closure: [] });
+        return okResponse(infoRoute(url));
+      });
+      const el = await mount({ info: true, roads: ['A565'] });
+      expect(band(el)).toContain('keine Meldungen');
+      expect(band(el)).toContain('keine Warnungen');
+    });
+
+    it('holt die Werte alle fünf Minuten neu und hört nach dem Entfernen auf', async () => {
+      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
+      const el = await mount({ info: true, roads: ['A565'] });
+      const before = fetchMock.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(fetchMock.mock.calls.length).toBe(before + 5);
+      el.remove();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('ruft ohne Infoband nichts ab und zeigt es nicht', async () => {
+      const el = await mount({ info: false });
+      expect(el.shadowRoot!.querySelector('.info')).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 
