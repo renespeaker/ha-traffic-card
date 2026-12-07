@@ -130,6 +130,78 @@ describe('traffic-card', () => {
     expect((document.createElement('traffic-card') as TrafficCard).getCardSize()).toBe(12);
   });
 
+  describe('Vergrößern', () => {
+    const tap = async (el: TrafficCard, tile: TcTile) => {
+      tile.shadowRoot!.querySelector<HTMLElement>('.hit')!.click();
+      await el.updateComplete;
+    };
+
+    it('vergrößert die angetippte Kachel und behält dasselbe Element', async () => {
+      const el = await mount({ left: ['a', 'b'] });
+      const before = tiles(el, 'left')[0];
+      await tap(el, before);
+      expect(el.expandedId).toBe('a');
+      expect(tiles(el, 'left')[0]).toBe(before);
+      expect(before.expanded).toBe(true);
+      expect(tiles(el, 'left')[1].expanded).toBe(false);
+    });
+
+    it('schließt beim zweiten Antippen derselben Kachel', async () => {
+      const el = await mount({ left: ['a', 'b'] });
+      await tap(el, tiles(el, 'left')[0]);
+      await tap(el, tiles(el, 'left')[0]);
+      expect(el.expandedId).toBeNull();
+      expect(tiles(el, 'left')[0].expanded).toBe(false);
+    });
+
+    it('wechselt direkt, wenn eine andere Kachel angetippt wird', async () => {
+      const el = await mount({ left: ['a'], right: ['b'] });
+      await tap(el, tiles(el, 'left')[0]);
+      await tap(el, tiles(el, 'right')[0]);
+      expect(el.expandedId).toBe('b');
+      expect(tiles(el, 'left')[0].expanded).toBe(false);
+      expect(tiles(el, 'right')[0].expanded).toBe(true);
+    });
+
+    it('schließt nach 30 Sekunden von selbst, nach 29 noch nicht', async () => {
+      const el = await mount({ left: ['a'] });
+      await tap(el, tiles(el, 'left')[0]);
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(el.expandedId).toBe('a');
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(el.expandedId).toBeNull();
+    });
+
+    it('zählt die 30 Sekunden ab dem letzten Antippen', async () => {
+      const el = await mount({ left: ['a'], right: ['b'] });
+      await tap(el, tiles(el, 'left')[0]);
+      await vi.advanceTimersByTimeAsync(20_000);
+      await tap(el, tiles(el, 'right')[0]);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(el.expandedId).toBe('b');
+    });
+
+    it('vergrößert bei doppelt genannter Kennung nur die erste Kachel', async () => {
+      const el = await mount({ left: ['a', 'a'] });
+      await tap(el, tiles(el, 'left')[1]);
+      expect(tiles(el, 'left').map((t) => t.expanded)).toEqual([true, false]);
+    });
+
+    it('vergrößert keine Kachel ohne Quelle', async () => {
+      const el = await mount({ left: ['gibtsnicht'] });
+      tiles(el, 'left')[0].dispatchEvent(new CustomEvent('tc-toggle', { detail: { id: 'gibtsnicht' }, bubbles: true, composed: true }));
+      await el.updateComplete;
+      expect(el.expandedId).toBeNull();
+    });
+
+    it('lässt nach dem Entfernen keinen Zeitgeber für das Schließen zurück', async () => {
+      const el = await mount({ left: ['a'] });
+      await tap(el, tiles(el, 'left')[0]);
+      el.remove();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
   it('hinterlässt nach dem Entfernen keine Zeitgeber', async () => {
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     const el = await mount({ left: ['a'] });

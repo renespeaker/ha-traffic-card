@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { buildAttribution } from './attribution';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
@@ -7,10 +7,14 @@ import './tile';
 
 const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
+const EXPAND_MS = 30_000;
 const clockFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
 @customElement('traffic-card')
 export class TrafficCard extends LitElement {
+  /** Kennung der vergrößert gezeigten Quelle, sonst null. */
+  @property({ attribute: false }) expandedId: string | null = null;
+
   @state() private config?: CardConfig;
   @state() private sources?: Map<string, Source>;
   @state() private loadError = '';
@@ -20,6 +24,7 @@ export class TrafficCard extends LitElement {
   private _hass: unknown;
   private loadRun = 0;
   private retryTimer?: ReturnType<typeof setTimeout>;
+  private expandTimer?: ReturnType<typeof setTimeout>;
   private clockTimer?: ReturnType<typeof setInterval>;
   private resizeObserver?: ResizeObserver;
   private readonly onResize = () => this.measure();
@@ -92,9 +97,20 @@ export class TrafficCard extends LitElement {
       border: 1px dashed #22272d;
       border-radius: 6px;
     }
+    .mid {
+      position: relative;
+    }
     tc-tile {
       width: 100%;
       height: 100%;
+    }
+    tc-tile[expanded] {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      z-index: 2;
+      font-size: 15px;
     }
     .attribution {
       color: #6b7280;
@@ -114,6 +130,7 @@ export class TrafficCard extends LitElement {
 
   setConfig(raw: unknown): void {
     this.config = parseConfig(raw);
+    this.setExpanded(null);
     if (this.isConnected) this.load();
   }
 
@@ -137,8 +154,9 @@ export class TrafficCard extends LitElement {
     super.disconnectedCallback();
     this.loadRun++;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.expandTimer);
     clearInterval(this.clockTimer);
-    this.retryTimer = this.clockTimer = undefined;
+    this.retryTimer = this.expandTimer = this.clockTimer = undefined;
     window.removeEventListener('resize', this.onResize);
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
@@ -172,18 +190,35 @@ export class TrafficCard extends LitElement {
     }
   }
 
+  private setExpanded(id: string | null): void {
+    clearTimeout(this.expandTimer);
+    this.expandTimer = undefined;
+    this.expandedId = id;
+    if (id !== null) this.expandTimer = setTimeout(() => this.setExpanded(null), EXPAND_MS);
+  }
+
+  private onToggle(event: Event): void {
+    const id = (event as CustomEvent<{ id: string }>).detail.id;
+    const source = this.sources?.get(id);
+    if (!source || source.access === 'blocked') return;
+    this.setExpanded(this.expandedId === id ? null : id);
+  }
+
   private shown(ids: string[]): string[] {
     return ids.slice(0, TILES_PER_SIDE);
   }
 
-  private renderSide(name: 'left' | 'right', ids: string[]) {
+  private renderSide(name: 'left' | 'right', ids: string[], expandable: boolean) {
     const shown = this.shown(ids);
+    const expandedIndex = expandable && this.expandedId !== null ? shown.indexOf(this.expandedId) : -1;
     const empty = Array.from({ length: TILES_PER_SIDE - shown.length });
     return html`
       <div class="side ${name}">
-        ${shown.map((id) => {
+        ${shown.map((id, index) => {
           const source = this.sources?.get(id);
-          return html`<div class="slot"><tc-tile .source=${source} .missingId=${source ? undefined : id}></tc-tile></div>`;
+          return html`<div class="slot">
+            <tc-tile .source=${source} .missingId=${source ? undefined : id} .expanded=${index === expandedIndex}></tc-tile>
+          </div>`;
         })}
         ${empty.map(() => html`<div class="slot empty"></div>`)}
       </div>
@@ -193,11 +228,12 @@ export class TrafficCard extends LitElement {
   private renderMid(config: CardConfig) {
     if (this.loadError) return html`<div class="frame">${this.loadError}</div>`;
     if (!this.sources) return html`<div class="frame">Katalog wird geladen</div>`;
+    const inLeft = this.expandedId !== null && this.shown(config.left).includes(this.expandedId);
     return html`
-      <div class="mid">
-        ${this.renderSide('left', config.left)}
+      <div class="mid" @tc-toggle=${this.onToggle}>
+        ${this.renderSide('left', config.left, true)}
         <div class="frame">Verkehrslage folgt</div>
-        ${this.renderSide('right', config.right)}
+        ${this.renderSide('right', config.right, !inLeft)}
       </div>
     `;
   }
