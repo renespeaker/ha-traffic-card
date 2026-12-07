@@ -36,8 +36,9 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras, hangelar-vorfeld, flughafen-t1c, flughafen-t2]
-right: [koeln-08, koeln-20, koeln-09, koeln-10, koeln-13, koeln-19, koeln-07, koeln-21]
+left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
+right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
+# Kölner Kameras stehen im Katalog (koeln-07 … koeln-21), sind aber nicht in der Standardaufteilung
 map: [verkehr-nrw-bonn, verkehr-nrw-koeln-bonn]   # Antippen wechselt die Karte; waze-bonn und waze-koeln-bonn gibt es auch
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```

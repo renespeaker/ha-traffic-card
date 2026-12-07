@@ -578,7 +578,7 @@ function Pe(e) {
 	return t.join(" · ");
 }
 // package.json
-var Fe = "0.3.0", Ie = {
+var Fe = "0.3.1", Ie = {
 	version: 1,
 	sources: [
 		{
@@ -1031,19 +1031,14 @@ var Je = [
 	"kennedybruecke-bild",
 	"nordbruecke",
 	"brassertufer",
-	"bonn-stadtkameras",
+	"bonn-stadtkameras"
+], Ye = [
+	"hangelar-11",
+	"hangelar-29",
 	"hangelar-vorfeld",
 	"flughafen-t1c",
-	"flughafen-t2"
-], Ye = [
-	"koeln-08",
-	"koeln-20",
-	"koeln-09",
-	"koeln-10",
-	"koeln-13",
-	"koeln-19",
-	"koeln-07",
-	"koeln-21"
+	"flughafen-t2",
+	"flughafen-cargo"
 ], Xe = ["verkehr-nrw-bonn", "verkehr-nrw-koeln-bonn"], Ze = 1280, Qe = 1024;
 function $e(e, t) {
 	if (e === void 0) return [];
