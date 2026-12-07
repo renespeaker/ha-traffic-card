@@ -7,7 +7,7 @@ Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
 
-`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar, den Flughafen Köln/Bonn und Köln, dazu zwei Verkehrskarten von Waze. `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
+`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar, den Flughafen Köln/Bonn und Köln, dazu Verkehrskarten von Verkehr.NRW (Standard) und Waze. `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
 
 ## 1. Probetest am Wandpanel
 
@@ -38,7 +38,7 @@ title: Lagebild
 subtitle: Bonn · Beuel
 left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras, hangelar-vorfeld, flughafen-t1c, flughafen-t2]
 right: [koeln-08, koeln-20, koeln-09, koeln-10, koeln-13, koeln-19, koeln-07, koeln-21]
-map: [waze-bonn, waze-koeln-bonn]   # Antippen wechselt die Karte
+map: [verkehr-nrw-bonn, verkehr-nrw-koeln-bonn]   # Antippen wechselt die Karte; waze-bonn und waze-koeln-bonn gibt es auch
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
 

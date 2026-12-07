@@ -907,6 +907,30 @@ var Fe = {
 			lon: 7.06,
 			operator: "Waze",
 			attribution: "Waze"
+		},
+		{
+			id: "verkehr-nrw-bonn",
+			name: "Verkehrslage Bonn / Beuel",
+			group: "Verkehrslage",
+			kind: "embed",
+			url: "https://www.verkehr.nrw/?center=50.72853,7.14061&zoom=13&car=true&publicTransport=true&bike=true&intermodal=false&layer=Verkehrslage,Baustellen,Webcams,Verkehrsmeldungen&highlightRoute=false",
+			access: "embed_only",
+			lat: 50.72853,
+			lon: 7.14061,
+			operator: "Verkehr.NRW",
+			attribution: "Verkehr.NRW"
+		},
+		{
+			id: "verkehr-nrw-koeln-bonn",
+			name: "Verkehrslage Bonn – Köln",
+			group: "Verkehrslage",
+			kind: "embed",
+			url: "https://www.verkehr.nrw/?center=50.84,7.06&zoom=11&car=true&publicTransport=true&bike=true&intermodal=false&layer=Verkehrslage,Baustellen,Webcams,Verkehrsmeldungen&highlightRoute=false",
+			access: "embed_only",
+			lat: 50.84,
+			lon: 7.06,
+			operator: "Verkehr.NRW",
+			attribution: "Verkehr.NRW"
 		}
 	]
 }, Ie = [
@@ -1019,7 +1043,7 @@ var qe = [
 	"koeln-19",
 	"koeln-07",
 	"koeln-21"
-], Ye = ["waze-bonn", "waze-koeln-bonn"], Xe = 1280, Ze = 1024;
+], Ye = ["verkehr-nrw-bonn", "verkehr-nrw-koeln-bonn"], Xe = 1280, Ze = 1024;
 function Qe(e, t) {
 	if (e === void 0) return [];
 	if (!Array.isArray(e) || e.some((e) => typeof e != "string")) throw Error(`traffic-card: ${t} muss eine Liste von Kennungen sein`);

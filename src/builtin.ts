@@ -13,4 +13,4 @@ export const DEFAULT_LEFT = [
 ];
 export const DEFAULT_RIGHT = ['koeln-08', 'koeln-20', 'koeln-09', 'koeln-10', 'koeln-13', 'koeln-19', 'koeln-07', 'koeln-21'];
 /** Karten für die Mitte; Antippen wechselt zur nächsten. */
-export const DEFAULT_MAPS = ['waze-bonn', 'waze-koeln-bonn'];
+export const DEFAULT_MAPS = ['verkehr-nrw-bonn', 'verkehr-nrw-koeln-bonn'];
