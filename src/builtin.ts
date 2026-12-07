@@ -16,3 +16,10 @@ export const DEFAULT_MAPS = ['verkehr-nrw-bonn', 'verkehr-nrw-koeln-bonn'];
 export const DEFAULT_TOGGLES: { name: string; left?: string[]; right?: string[] }[] = [
   { name: 'Köln', right: ['koeln-08', 'koeln-20', 'koeln-09', 'koeln-10', 'koeln-13', 'koeln-19', 'koeln-07', 'koeln-21'] },
 ];
+
+/** Haltestellen für das Feld „Abfahrten“ (Bonn-Vilich und Beuel). */
+export const DEFAULT_STOPS: { name: string; id: string }[] = [
+  { name: 'Nonnenpfad', id: 'de:05314:65343' },
+  { name: 'Gerhardstr.', id: 'de:05314:65355' },
+  { name: 'Konrad-Adenauer-Platz', id: 'de:05314:65115' },
+];

@@ -43,7 +43,7 @@ export interface FetchResponse {
 }
 export type FetchFn = (url: string) => Promise<FetchResponse>;
 
-export const INFO_ATTRIBUTION = 'Autobahn GmbH · PEGELONLINE (WSV) · DWD über Bright Sky';
+export const INFO_ATTRIBUTION = 'Autobahn GmbH · PEGELONLINE (WSV) · DWD über Bright Sky · Fahrplanauskunft VRR';
 
 const PEGEL_URL = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/BONN/W.json?includeCurrentMeasurement=true';
 const SEVERITY = ['minor', 'moderate', 'severe', 'extreme'];

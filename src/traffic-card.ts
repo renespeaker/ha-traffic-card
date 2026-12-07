@@ -5,6 +5,7 @@ import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
+import { loadDepartures, type StopDepartures } from './departures';
 import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
 import { summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
@@ -13,7 +14,10 @@ const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
 const EXPAND_MS = 30_000;
 const INFO_MS = 300_000;
-const MAX_NOTICES = 5;
+const DEPARTURES_MS = 60_000;
+const MAX_STOPS = 3;
+const MAX_DEPARTURES = 4;
+const MAX_NOTICES = 4;
 const MAX_ALERTS = 3;
 const PEGEL_STATE: Record<string, string> = { low: 'niedrig', normal: 'normal', high: 'hoch' };
 const de = (value: number): string => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -51,6 +55,8 @@ export class TrafficCard extends LitElement {
   /** undefined, solange der erste Abruf läuft. */
   @state() private info?: InfoData;
   private infoTimer?: ReturnType<typeof setInterval>;
+  @state() private departures?: StopDepartures[];
+  private departuresTimer?: ReturnType<typeof setInterval>;
   private infoRun = 0;
   @state() private activeToggle: string | null = readStoredToggle();
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
@@ -102,6 +108,58 @@ export class TrafficCard extends LitElement {
       grid-template-columns: 2.2fr 1fr 1.2fr 1.4fr;
       gap: 10px;
       min-height: 0;
+    }
+    .info.with-stops {
+      grid-template-columns: 1.7fr 2.9fr 0.8fr 1.1fr 0.9fr;
+    }
+    .stops {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 12px;
+      min-height: 0;
+    }
+    .stop {
+      min-width: 0;
+    }
+    .sname {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dep {
+      display: flex;
+      gap: 5px;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .dline {
+      min-width: 26px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .ddest {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--tc-muted);
+    }
+    .dtime {
+      font-variant-numeric: tabular-nums;
+    }
+    .ddelay,
+    .dep.cancelled .dtime {
+      color: var(--tc-bad);
+    }
+    .dep.cancelled .ddest {
+      text-decoration: line-through;
+    }
+    .field.wetter .fsub {
+      white-space: normal;
     }
     .field {
       display: flex;
@@ -361,7 +419,8 @@ export class TrafficCard extends LitElement {
     clearTimeout(this.expandTimer);
     clearInterval(this.clockTimer);
     clearInterval(this.infoTimer);
-    this.infoTimer = undefined;
+    clearInterval(this.departuresTimer);
+    this.infoTimer = this.departuresTimer = undefined;
     this.infoRun++;
     this.retryTimer = this.expandTimer = this.clockTimer = undefined;
     window.removeEventListener('resize', this.onResize);
@@ -406,10 +465,50 @@ export class TrafficCard extends LitElement {
 
   private startInfo(): void {
     clearInterval(this.infoTimer);
-    this.infoTimer = undefined;
+    clearInterval(this.departuresTimer);
+    this.infoTimer = this.departuresTimer = undefined;
     if (!this.config?.info) return;
     void this.refreshInfo();
     this.infoTimer = setInterval(() => void this.refreshInfo(), INFO_MS);
+    if (this.config.stops.length === 0) return;
+    void this.refreshDepartures();
+    this.departuresTimer = setInterval(() => void this.refreshDepartures(), DEPARTURES_MS);
+  }
+
+  private async refreshDepartures(): Promise<void> {
+    const config = this.config;
+    if (!config) return;
+    const departures = await loadDepartures((url) => fetch(url, { cache: 'no-store' }), config.stops.slice(0, MAX_STOPS), Date.now());
+    if (this.isConnected && config === this.config) this.departures = departures;
+  }
+
+  private renderDepartures() {
+    const stops = this.departures;
+    const now = Date.now();
+    const body = stops === undefined
+      ? html`<div class="fnone">lädt</div>`
+      : html`<div class="stops">
+          ${stops.map((stop) => {
+            const items = stop.items?.filter((d) => d.timeMs >= now - 30_000).slice(0, MAX_DEPARTURES);
+            return html`<div class="stop">
+              <div class="sname">${stop.name}</div>
+              ${items === undefined
+                ? html`<div class="fnone">nicht erreichbar</div>`
+                : items.length === 0
+                  ? html`<div class="fnone">keine Abfahrten</div>`
+                  : items.map((d) => {
+                      const minutes = Math.max(0, Math.round((d.timeMs - now) / 60_000));
+                      return html`<div class="dep ${d.cancelled ? 'cancelled' : ''}">
+                        <span class="dline">${d.line}</span>
+                        <span class="ddest">${d.destination}</span>
+                        <span class="dtime">${d.cancelled ? 'fällt aus' : minutes === 0 ? 'sofort' : `${minutes} min`}</span>
+                        ${d.delayMin > 0 && !d.cancelled ? html`<span class="ddelay">+${d.delayMin}</span>` : nothing}
+                      </div>`;
+                    })}
+            </div>`;
+          })}
+        </div>`;
+    return html`<div class="field abfahrten"><div class="flabel">Abfahrten</div>${body}</div>`;
   }
 
   private async refreshInfo(): Promise<void> {
@@ -427,8 +526,9 @@ export class TrafficCard extends LitElement {
 
   private renderInfo() {
     const info = this.info;
+    const hasStops = (this.config?.stops.length ?? 0) > 0;
     return html`
-      <div class="info">
+      <div class="info ${hasStops ? 'with-stops' : ''}">
         ${this.renderField('meldungen', 'Meldungen Autobahn', info?.notices, () => {
           const notices = info?.notices ?? [];
           if (notices.length === 0) return html`<div class="fnone">keine Meldungen</div>`;
@@ -438,7 +538,8 @@ export class TrafficCard extends LitElement {
             ${more > 0 ? html`<div class="fsub">+${more} weitere</div>` : nothing}
           `;
         })}
-        ${this.renderField('rhein', 'Rhein · Pegel Bonn', info?.pegel, () => html`
+        ${hasStops ? this.renderDepartures() : nothing}
+        ${this.renderField('rhein', 'Pegel Bonn', info?.pegel, () => html`
           <div class="fvalue">${info?.pegel?.cm} cm</div>
           <div class="fsub">${PEGEL_STATE[info?.pegel?.state ?? ''] ?? ''}</div>
         `)}

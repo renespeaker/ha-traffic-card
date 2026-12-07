@@ -20,7 +20,7 @@ async function settle(el: TrafficCard): Promise<void> {
 
 async function mount(config: Record<string, unknown>): Promise<TrafficCard> {
   const el = document.createElement('traffic-card') as TrafficCard;
-  el.setConfig({ catalog_url: '/local/catalog.json', info: false, ...config });
+  el.setConfig({ catalog_url: '/local/catalog.json', info: false, stops: [], ...config });
   document.body.appendChild(el);
   await settle(el);
   return el;
@@ -284,6 +284,33 @@ describe('traffic-card', () => {
       expect(fetchMock.mock.calls.length).toBe(before + 5);
       el.remove();
       expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('zeigt je Haltestelle die nächsten Abfahrten mit Minuten und Verspätung und holt sie jede Minute neu', async () => {
+      vi.setSystemTime(Date.parse('2026-12-07T21:50:00Z'));
+      const departures = { stopEvents: [
+        { realtimeStatus: ['MONITORED'], departureTimePlanned: '2026-12-07T21:55:00Z', departureTimeEstimated: '2026-12-07T21:57:00Z', transportation: { number: '603', destination: { name: 'Bonn Röttgen Schleife' } } },
+      ] };
+      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('XML_DM_REQUEST') ? departures : infoRoute(url)));
+      const el = await mount({ info: true, roads: ['A565'], stops: [{ name: 'Nonnenpfad', id: 'de:05314:65343' }] });
+      const field = () => el.shadowRoot!.querySelector('.field.abfahrten')!.textContent!.replace(/\s+/g, ' ');
+      expect(field()).toContain('Nonnenpfad');
+      expect(field()).toContain('603');
+      expect(field()).toContain('Röttgen Schleife');
+      expect(field()).toContain('7 min');
+      expect(field()).toContain('+2');
+      const calls = () => fetchMock.mock.calls.filter((c) => String(c[0]).includes('XML_DM_REQUEST')).length;
+      expect(calls()).toBe(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(calls()).toBe(2);
+      el.remove();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('zeigt ohne Haltestellen kein Abfahrtsfeld', async () => {
+      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
+      const el = await mount({ info: true, roads: ['A565'], stops: [] });
+      expect(el.shadowRoot!.querySelector('.field.abfahrten')).toBeNull();
     });
 
     it('ruft ohne Infoband nichts ab und zeigt es nicht', async () => {

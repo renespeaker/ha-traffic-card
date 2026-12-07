@@ -87,7 +87,8 @@ Das Infoband holt seine Werte alle fünf Minuten direkt aus offenen Quellen, ohn
 | Feld | Quelle |
 |---|---|
 | Meldungen Autobahn | Autobahn GmbH (`verkehr.autobahn.de`): laufende Warnungen und Sperrungen der Fahrbahn |
-| Rhein · Pegel Bonn | PEGELONLINE der Wasserstraßen- und Schifffahrtsverwaltung |
+| Abfahrten | offene Fahrplanauskunft (EFA) des VRR, mit Echtzeit; jede Minute neu |
+| Pegel Bonn | PEGELONLINE der Wasserstraßen- und Schifffahrtsverwaltung |
 | Wetter, Wetterwarnungen | Deutscher Wetterdienst über Bright Sky |
 
 Fällt eine Quelle aus, steht nur in ihrem Feld „nicht erreichbar“.
@@ -98,6 +99,10 @@ theme: auto            # auto folgt Home Assistant, sonst light oder dark
 info: true             # false blendet das Infoband aus und ruft nichts ab
 roads: [A59, A565, A562, A555]
 location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
+stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
+  - { name: Nonnenpfad, id: 'de:05314:65343' }
+  - { name: Gerhardstr., id: 'de:05314:65355' }
+  - { name: Konrad-Adenauer-Platz, id: 'de:05314:65115' }
 ```
 
 ## 5. Katalogformat

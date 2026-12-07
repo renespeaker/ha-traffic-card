@@ -1,4 +1,4 @@
-import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_TOGGLES } from '../src/builtin';
+import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_STOPS, DEFAULT_TOGGLES } from '../src/builtin';
 import { fitScale, parseConfig } from '../src/config';
 
 describe('parseConfig', () => {
@@ -21,7 +21,7 @@ describe('parseConfig', () => {
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
       catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], map: [], toggles: [],
-      theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555'], location: { lat: 50.74, lon: 7.13 },
+      theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555'], location: { lat: 50.74, lon: 7.13 }, stops: [],
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
   });
@@ -90,6 +90,20 @@ describe('Umschalter', () => {
     expect(() => parseConfig({ toggles: [{ name: 'X' }] })).toThrow(/toggles/);
     expect(() => parseConfig({ toggles: [{ right: ['a'] }] })).toThrow(/toggles/);
     expect(() => parseConfig({ toggles: [{ name: 'X', right: 'a' }] })).toThrow(/toggles/);
+  });
+});
+
+describe('Haltestellen', () => {
+  it('nimmt beim mitgelieferten Katalog die Haltestellen rund um Vilich, sonst keine', () => {
+    expect(parseConfig({}).stops).toEqual(DEFAULT_STOPS);
+    expect(parseConfig({ catalog_url: '/x' }).stops).toEqual([]);
+    expect(parseConfig({ stops: [] }).stops).toEqual([]);
+  });
+
+  it('liest eigene Haltestellen mit Name und Kennung und lehnt unvollständige ab', () => {
+    expect(parseConfig({ stops: [{ name: 'X', id: 'de:1:2' }] }).stops).toEqual([{ name: 'X', id: 'de:1:2' }]);
+    expect(() => parseConfig({ stops: [{ name: 'X' }] })).toThrow(/stops/);
+    expect(() => parseConfig({ stops: 'x' })).toThrow(/stops/);
   });
 });
 

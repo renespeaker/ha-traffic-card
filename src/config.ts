@@ -1,4 +1,5 @@
-import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_TOGGLES } from './builtin';
+import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_STOPS, DEFAULT_TOGGLES } from './builtin';
+import type { StopConfig } from './departures';
 
 export interface ToggleConfig {
   name: string;
@@ -33,6 +34,8 @@ export interface CardConfig {
   roads: string[];
   /** Ort für Wetter und Warnungen. */
   location: { lat: number; lon: number };
+  /** Haltestellen für das Feld „Abfahrten“, höchstens drei werden gezeigt. */
+  stops: StopConfig[];
 }
 
 const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555'];
@@ -80,6 +83,17 @@ function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
     if (isStringList(t.left)) toggle.left = t.left;
     if (isStringList(t.right)) toggle.right = t.right;
     return toggle;
+  });
+}
+
+function stopList(raw: unknown, builtin: boolean): StopConfig[] {
+  if (raw === undefined) return builtin ? DEFAULT_STOPS.map((s) => ({ ...s })) : [];
+  const hint = 'traffic-card: stops muss eine Liste von Haltestellen mit name und id sein';
+  if (!Array.isArray(raw)) throw new Error(hint);
+  return raw.map((entry) => {
+    const s = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    if (typeof s.name !== 'string' || typeof s.id !== 'string' || s.id.trim() === '') throw new Error(hint);
+    return { name: s.name, id: s.id };
   });
 }
 
@@ -135,6 +149,7 @@ export function parseConfig(raw: unknown): CardConfig {
     info: c.info !== false,
     roads: roadList(c.roads),
     location: locationOf(c.location),
+    stops: stopList(c.stops, c.catalog_url === undefined),
   };
 }
 
