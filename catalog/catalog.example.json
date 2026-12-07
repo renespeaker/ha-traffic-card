@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "beispiel-bild",
+      "name": "Beispiel Einzelbild",
+      "group": "Beispiele",
+      "kind": "image",
+      "url": "https://example.org/webcam/current.jpg",
+      "interval_s": 60,
+      "access": "direct",
+      "operator": "Beispiel-Betreiber",
+      "license": "unbekannt",
+      "attribution": "Bild: Beispiel-Betreiber"
+    },
+    {
+      "id": "beispiel-einbettung",
+      "name": "Beispiel eingebettete Seite",
+      "group": "Beispiele",
+      "kind": "embed",
+      "url": "https://example.org/",
+      "interval_s": 20,
+      "access": "embed_only",
+      "attribution": "Seite: example.org"
+    },
+    {
+      "id": "beispiel-video",
+      "name": "Beispiel Livevideo",
+      "group": "Beispiele",
+      "kind": "hls",
+      "url": "https://example.org/stream/playlist.m3u8",
+      "access": "direct",
+      "attribution": "Video: Beispiel-Betreiber"
+    }
+  ]
+}
