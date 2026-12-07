@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "bonn-45",
+      "name": "Niederkasseler Str. / Sankt Augustiner Str.",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=45",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "bonn-123",
+      "name": "Kennedybrücke",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=123",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "bonn-125",
+      "name": "Konrad-Adenauer-Platz",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=125",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "bonn-156",
+      "name": "Bertha-von-Suttner-Platz / Belderberg",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=156",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "bonn-68",
+      "name": "Haltestelle Stadthaus",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=68",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "bonn-70",
+      "name": "Stadthaus / Oxfordstraße",
+      "url": "https://verkehrslage.bonn.de/view.html?cam=70",
+      "group": "Stadt Bonn",
+      "kind": "embed",
+      "access": "embed_only",
+      "interval_s": 20,
+      "operator": "Bundesstadt Bonn",
+      "attribution": "Verkehrskameras: Bundesstadt Bonn",
+      "notes": "Nur über die eingebettete Ansicht der Stadt, kein direkter Bildabruf."
+    },
+    {
+      "id": "kennedybruecke-live",
+      "name": "Kennedybrücke live (Beuel)",
+      "group": "Rhein",
+      "kind": "embed",
+      "url": "https://player.livespotting.com/?alias=yak1sbfx&ch=LS_31d7b",
+      "access": "embed_only",
+      "operator": "Livespotting",
+      "attribution": "Livespotting",
+      "notes": "Videoplayer; ob er außerhalb der eigenen Seite läuft, zeigt der Probetest."
+    },
+    {
+      "id": "kennedybruecke-bild",
+      "name": "Kennedybrücke (Standbild)",
+      "group": "Rhein",
+      "kind": "image",
+      "url": "https://cdn.livespotting.com/vpu/t811tdat/77cg6wgw.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "Livespotting",
+      "attribution": "Livespotting",
+      "notes": "Ersatz, falls der Player nicht einbindbar ist. Takt geschätzt."
+    },
+    {
+      "id": "nordbruecke",
+      "name": "Nordbrücke (Friedrich-Ebert-Brücke)",
+      "group": "Rhein",
+      "kind": "image",
+      "url": "https://www.foto-webcam.eu/webcam/wetteronline-bonn/current/1200.jpg",
+      "access": "direct",
+      "interval_s": 600,
+      "operator": "WetterOnline / foto-webcam.eu",
+      "attribution": "WetterOnline, foto-webcam.eu"
+    },
+    {
+      "id": "brassertufer",
+      "name": "Brassertufer",
+      "group": "Rhein",
+      "kind": "image",
+      "url": "https://www.bonnschiff.de/img/webcam/jpg/cam.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "Bonner Personen Schiffahrt",
+      "attribution": "bonnschiff.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "siebengebirge",
+      "name": "Siebengebirge (Bad Godesberg)",
+      "group": "Umland",
+      "kind": "image",
+      "url": "https://images.webcamgalore.com/2204-current-webcam-Bad-Godesberg.jpg",
+      "access": "direct",
+      "interval_s": 600,
+      "operator": "webcamgalore",
+      "attribution": "webcamgalore.com",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "hangelar-11",
+      "name": "Hangelar Kamera 11",
+      "url": "https://edkb.de/wp-content/uploads/webcam/cam11.jpg",
+      "group": "Hangelar",
+      "kind": "image",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "Flugplatz Bonn/Hangelar",
+      "attribution": "edkb.de",
+      "notes": "Zeitstempel im Bild in UTC."
+    },
+    {
+      "id": "hangelar-29",
+      "name": "Hangelar Kamera 29",
+      "url": "https://edkb.de/wp-content/uploads/webcam/cam29.jpg",
+      "group": "Hangelar",
+      "kind": "image",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "Flugplatz Bonn/Hangelar",
+      "attribution": "edkb.de",
+      "notes": "Zeitstempel im Bild in UTC."
+    },
+    {
+      "id": "hangelar-vorfeld",
+      "name": "Hangelar Vorfeld",
+      "group": "Hangelar",
+      "kind": "image",
+      "url": "https://www.kkfl.de/webcam/archiv/aktuell/aktuell.jpg",
+      "access": "direct",
+      "interval_s": 300,
+      "operator": "KKFL",
+      "attribution": "kkfl.de"
+    },
+    {
+      "id": "flughafen-t1c",
+      "name": "Flughafen Terminal 1 C",
+      "group": "Flughafen",
+      "kind": "hls",
+      "url": "https://stream-5gw.1000eyes.de/cupertino/cgnE37062.stream/playlist.m3u8",
+      "access": "direct",
+      "operator": "Flughafen Köln/Bonn",
+      "attribution": "Flughafen Köln/Bonn",
+      "notes": "Ob der Stream außerhalb der Flughafenseite läuft, zeigt der Probetest."
+    },
+    {
+      "id": "flughafen-t2",
+      "name": "Flughafen Terminal 2",
+      "group": "Flughafen",
+      "kind": "hls",
+      "url": "https://stream-5gw.1000eyes.de/cupertino/cgn3B87AE.stream/playlist.m3u8",
+      "access": "direct",
+      "operator": "Flughafen Köln/Bonn",
+      "attribution": "Flughafen Köln/Bonn",
+      "notes": "Ob der Stream außerhalb der Flughafenseite läuft, zeigt der Probetest."
+    },
+    {
+      "id": "flughafen-cargo",
+      "name": "Flughafen Cargo",
+      "group": "Flughafen",
+      "kind": "hls",
+      "url": "https://stream-5gw.1000eyes.de/cupertino/cgnCDB73A.stream/playlist.m3u8",
+      "access": "direct",
+      "operator": "Flughafen Köln/Bonn",
+      "attribution": "Flughafen Köln/Bonn",
+      "notes": "Ob der Stream außerhalb der Flughafenseite läuft, zeigt der Probetest."
+    }
+  ]
+}

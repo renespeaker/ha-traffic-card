@@ -119,7 +119,7 @@ Abschnitt 0 und 1 werden zuerst geplant. Die Abschnitte 2 bis 5 bekommen jeweils
 
 ## 10. Offene Fragen
 
-1. Das Repository ist öffentlich. Soll der Katalog mit den Adressen fremder Kameras hier liegen, oder in einem privaten Repository bzw. nur in Home Assistant? Bis zur Antwort enthält das Repository nur ein Beispiel-Katalog mit Platzhaltern.
+1. Entschieden am 07.12.2026 (René): Der Katalog liegt im öffentlichen Repository unter `catalog/catalog.json`; alle Quellen sind öffentlich erreichbar.
 2. Welche Haltestelle gehört ins Feld „Abfahrten“? Vorhanden sind die Sensoren der bestehenden ÖPNV-Ansicht.
 3. Zwei Zeilen im Mock haben noch keine Quelle: „Sicht Hangelar“ und „Ruhigste Zeit heute“. Bis dahin bleiben sie weg.
 4. Gibt es nach Kamera 156 weitere Stadtkameras?

@@ -7,13 +7,13 @@ Stand: Abschnitt 1 von 5. Die Karte zeigt die Bilderwand (bis zu 16 Kamerabilder
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
 
-Dieses Repository enthält keinen echten Katalog. `catalog/catalog.example.json` zeigt nur das Format; die eigene Katalogdatei liegt in Home Assistant.
+`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar und den Flughafen Köln/Bonn (17 öffentlich erreichbare Quellen). `catalog/catalog.example.json` zeigt nur das Format. Die Stadtkameras sind bewusst nur über die eingebettete Ansicht der Stadt Bonn eingetragen.
 
 ## 1. Probetest am Wandpanel
 
 Der Probetest zeigt, welche Quellen sich am Wandpanel überhaupt einbinden lassen. Er braucht keinen Build.
 
-1. `probe/index.html` und die eigene `catalog.json` nach `/config/www/traffic-card/` kopieren.
+1. `probe/index.html` und `catalog/catalog.json` nach `/config/www/traffic-card/` kopieren.
 2. Am Wandpanel `http://ADRESSE-VON-HOME-ASSISTANT:8123/local/traffic-card/index.html` öffnen.
 3. Die Zusammenfassung oben notieren („N geladen, M Fehler, K bitte ansehen“) und bei eingebetteten Seiten und Videos selbst hinsehen, ob ein Bild erscheint.
 
