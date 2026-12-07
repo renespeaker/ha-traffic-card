@@ -3,7 +3,8 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { buildAttribution } from './attribution';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
-import { DESIGN_HEIGHT, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
+import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
+import { summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
 
 const RETRY_MS = 60_000;
@@ -21,6 +22,10 @@ export class TrafficCard extends LitElement {
   @state() private loadError = '';
   @state() private scale = 1;
   @state() private clock = clockFormat.format(new Date());
+  @state() private mapIndex = 0;
+  /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
+  @state() private travel: RouteSummary[] = [];
+  private travelKey = '';
 
   private _hass: unknown;
   private loadRun = 0;
@@ -113,6 +118,62 @@ export class TrafficCard extends LitElement {
       z-index: 2;
       font-size: 15px;
     }
+    .travel {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+    .route {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: #14171a;
+      border-radius: 6px;
+      min-width: 0;
+    }
+    .rname,
+    .rsub {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rname {
+      font-weight: 600;
+    }
+    .rtime {
+      font-size: 30px;
+      line-height: 1;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .rtime span {
+      font-size: 13px;
+      font-weight: 400;
+      color: #9aa0a6;
+    }
+    .rsub {
+      font-size: 11px;
+      color: #9aa0a6;
+    }
+    .center {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+    }
+    .maphint {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.6);
+      font-size: 10px;
+      color: #cfd3d7;
+      pointer-events: none;
+    }
     .attribution {
       color: #6b7280;
       font-size: 10px;
@@ -124,6 +185,7 @@ export class TrafficCard extends LitElement {
 
   set hass(value: unknown) {
     this._hass = value;
+    this.updateTravel();
   }
   get hass(): unknown {
     return this._hass;
@@ -131,6 +193,8 @@ export class TrafficCard extends LitElement {
 
   setConfig(raw: unknown): void {
     this.config = parseConfig(raw);
+    this.mapIndex = 0;
+    this.updateTravel();
     this.setExpanded(null);
     if (this.isConnected) this.load();
   }
@@ -145,7 +209,10 @@ export class TrafficCard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.clockTimer = setInterval(() => (this.clock = clockFormat.format(new Date())), CLOCK_MS);
+    this.clockTimer = setInterval(() => {
+      this.clock = clockFormat.format(new Date());
+      this.updateTravel();
+    }, CLOCK_MS);
     window.addEventListener('resize', this.onResize);
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(this.onResize);
@@ -197,6 +264,57 @@ export class TrafficCard extends LitElement {
     }
   }
 
+  private updateTravel(): void {
+    const routes = this.config?.routes.slice(0, MAX_ROUTES) ?? [];
+    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
+    const travel = routes.map((r) => summarizeRoute(states, r.entities, Date.now()));
+    const key = JSON.stringify(travel);
+    if (key === this.travelKey) return;
+    this.travelKey = key;
+    this.travel = travel;
+  }
+
+  private onMapToggle(event: Event): void {
+    event.stopPropagation();
+    const count = this.config?.map.length ?? 0;
+    if (count > 1) this.mapIndex = (this.mapIndex + 1) % count;
+  }
+
+  private renderTravel(config: CardConfig) {
+    const routes = config.routes.slice(0, MAX_ROUTES);
+    if (routes.length === 0) {
+      return html`<div class="travel frame">Noch keine Strecken eingerichtet. Die Anleitung steht im README unter „Fahrzeiten“.</div>`;
+    }
+    return html`
+      <div class="travel">
+        ${routes.map((route, index) => {
+          const s = this.travel[index];
+          const has = s !== undefined && s.minutes !== null;
+          const sources = !has ? '' : s.count === 1 ? '1 Quelle' : `${s.min}–${s.max} · ${s.count} Quellen`;
+          return html`
+            <div class="route">
+              <div class="rname">${route.name}</div>
+              <div class="rtime">${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}</div>
+              <div class="rsub">${[route.via, sources].filter((t) => t !== '').join(' · ')}</div>
+            </div>
+          `;
+        })}
+      </div>
+    `;
+  }
+
+  private renderCenter(config: CardConfig) {
+    const id = config.map[this.mapIndex % Math.max(config.map.length, 1)];
+    const source = id === undefined ? undefined : this.sources?.get(id);
+    if (!source) return html`<div class="frame">Verkehrslage folgt</div>`;
+    return html`
+      <div class="center" @tc-toggle=${this.onMapToggle}>
+        <tc-tile .source=${source}></tc-tile>
+        ${config.map.length > 1 ? html`<div class="maphint">antippen: nächste Karte</div>` : nothing}
+      </div>
+    `;
+  }
+
   private setExpanded(id: string | null): void {
     clearTimeout(this.expandTimer);
     this.expandTimer = undefined;
@@ -239,7 +357,7 @@ export class TrafficCard extends LitElement {
     return html`
       <div class="mid" @tc-toggle=${this.onToggle}>
         ${this.renderSide('left', config.left, true)}
-        <div class="frame">Verkehrslage folgt</div>
+        ${this.renderCenter(config)}
         ${this.renderSide('right', config.right, !inLeft)}
       </div>
     `;
@@ -258,7 +376,7 @@ export class TrafficCard extends LitElement {
           <span class="subtitle">${config.subtitle}</span>
           <span class="clock">${this.clock}</span>
         </header>
-        <div class="frame">Fahrzeiten folgen</div>
+        ${this.renderTravel(config)}
         ${this.renderMid(config)}
         <div class="frame">Meldungen, Abfahrten, Rhein und Wetter folgen</div>
         <div class="attribution">${buildAttribution(visible)}</div>

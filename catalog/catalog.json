@@ -198,6 +198,136 @@
       "operator": "Flughafen Köln/Bonn",
       "attribution": "Flughafen Köln/Bonn",
       "notes": "Ob der Stream außerhalb der Flughafenseite läuft, zeigt der Probetest."
+    },
+    {
+      "id": "bonn-stadtkameras",
+      "name": "Stadtkameras Bonn",
+      "group": "Stadt Bonn",
+      "kind": "link",
+      "url": "https://verkehrslage.bonn.de/",
+      "access": "direct",
+      "operator": "Bundesstadt Bonn",
+      "notes": "Die Stadt erlaubt kein Einbetten; die Kachel öffnet die Seite der Stadt."
+    },
+    {
+      "id": "koeln-08",
+      "name": "Köln: Östlicher Zubringer / Deutz",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-08.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-20",
+      "name": "Köln: Deutzer Brücke",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-20.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-09",
+      "name": "Köln: Ottoplatz / Bf. Deutz",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-09.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-10",
+      "name": "Köln: Messekreisel",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-10.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-13",
+      "name": "Köln: Mülheimer Brücke",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-13.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-19",
+      "name": "Köln: Rheinuferstr. / Ubierring",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-19.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-07",
+      "name": "Köln: Tunisstr. / Nord-Süd-Fahrt",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-07.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "koeln-21",
+      "name": "Köln: Aachener Str. / Autobahn",
+      "group": "Köln",
+      "kind": "image",
+      "url": "https://assets.koeln.de/stadtinfo/verkehr/webcams/live/verkehrscam-21.jpg",
+      "access": "direct",
+      "interval_s": 60,
+      "operator": "koeln.de",
+      "attribution": "koeln.de",
+      "notes": "Takt geschätzt."
+    },
+    {
+      "id": "waze-bonn",
+      "name": "Verkehrslage Bonn / Beuel",
+      "group": "Verkehrslage",
+      "kind": "embed",
+      "url": "https://embed.waze.com/iframe?zoom=13&lat=50.742&lon=7.125&ct=livemap",
+      "access": "embed_only",
+      "lat": 50.742,
+      "lon": 7.125,
+      "operator": "Waze",
+      "attribution": "Waze"
+    },
+    {
+      "id": "waze-koeln-bonn",
+      "name": "Verkehrslage Bonn – Köln",
+      "group": "Verkehrslage",
+      "kind": "embed",
+      "url": "https://embed.waze.com/iframe?zoom=11&lat=50.84&lon=7.06&ct=livemap",
+      "access": "embed_only",
+      "lat": 50.84,
+      "lon": 7.06,
+      "operator": "Waze",
+      "attribution": "Waze"
     }
   ]
 }

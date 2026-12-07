@@ -239,6 +239,9 @@ export class TcTile extends LitElement {
         ></iframe>`,
       );
     }
+    if (src.kind === 'link') {
+      return html`<div class="note">antippen öffnet die Seite</div>`;
+    }
     if (src.kind === 'hls') {
       return html`<video .muted=${true} autoplay playsinline @playing=${() => (this.failed = false)}></video>`;
     }
@@ -261,7 +264,9 @@ export class TcTile extends LitElement {
         <span class="name">${src.name}</span>
         ${src.kind === 'hls' ? html`<span class="live">LIVE</span>` : html`<span>${intervalLabel(src.interval_s)}</span>`}
       </div>
-      <div class="hit" @click=${this.toggle}></div>
+      ${src.kind === 'link' && !blocked
+        ? html`<a class="hit" href=${src.url} target="_blank" rel="noopener noreferrer" aria-label=${src.name}></a>`
+        : html`<div class="hit" @click=${this.toggle}></div>`}
     `;
   }
 }

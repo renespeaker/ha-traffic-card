@@ -2,12 +2,12 @@
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 
-Stand: Abschnitt 1 von 5. Die Karte zeigt die Bilderwand (bis zu 16 Kamerabilder, eingebettete Seiten und Videos). Fahrzeiten, Verkehrskarte und Infofelder sind als Platzhalter angelegt und folgen in eigenen Abschnitten.
+Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Das Band für Meldungen, Abfahrten, Rhein und Wetter ist noch ein Platzhalter.
 
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
 
-`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar und den Flughafen Köln/Bonn (17 öffentlich erreichbare Quellen). `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
+`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar, den Flughafen Köln/Bonn und Köln, dazu zwei Verkehrskarten von Waze. `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
 
 ## 1. Probetest am Wandpanel
 
@@ -36,8 +36,9 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer]
-right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
+left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras, hangelar-vorfeld, flughafen-t1c, flughafen-t2]
+right: [koeln-08, koeln-20, koeln-09, koeln-10, koeln-13, koeln-19, koeln-07, koeln-21]
+map: [waze-bonn, waze-koeln-bonn]   # Antippen wechselt die Karte
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
 
@@ -47,7 +48,36 @@ Ohne HACS: `dist/ha-traffic-card.js` nach `/config/www/traffic-card/` kopieren u
 
 Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die alte Fassung weiter.
 
-## 3. Katalogformat
+## 3. Fahrzeiten
+
+Die Karte rechnet nicht selbst, sie liest Fahrzeit-Sensoren aus Home Assistant (Zustand in Minuten). Nennt eine Strecke mehrere Sensoren, zeigt die Karte den Median und die Spanne; ein einzelner Ausreißer verschiebt den Wert dann nicht. Werte, die seit mehr als 20 Minuten nicht gemeldet wurden, zählen nicht mit.
+
+Sensoren anlegen, ohne Schlüssel: Einstellungen → Geräte & Dienste → Integration hinzufügen → „Waze Travel Time“. Je Strecke ein Eintrag mit Start, Ziel und Region „Europa“. Als Start oder Ziel geht auch `zone.home`. Über „Konfigurieren“ lässt sich ein Weg erzwingen (Feld „Straße muss enthalten sein“, z. B. `A59`). Weitere Quellen wie „HERE Travel Time“ (mit kostenlosem Schlüssel) kommen einfach als zweiter Sensor in dieselbe Strecke.
+
+```yaml
+type: custom:traffic-card
+subtitle: Beuel → Bonn → Köln
+routes:
+  - name: Beuel → Bonn Zentrum
+    via: Kennedybrücke
+    entities: [sensor.beuel_bonn_zentrum]
+  - name: Beuel → Köln Deutz
+    via: A59
+    entities: [sensor.beuel_koeln_deutz, sensor.here_beuel_koeln_deutz]
+  - name: Beuel → Flughafen
+    via: A59
+    entities: [sensor.beuel_flughafen]
+  - name: Köln Deutz → Beuel
+    via: A59
+    entities: [sensor.koeln_deutz_beuel]
+  - name: Bonn Zentrum → Beuel
+    via: Kennedybrücke
+    entities: [sensor.bonn_zentrum_beuel]
+```
+
+Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
+
+## 4. Katalogformat
 
 ```json
 { "version": 1, "sources": [ { "id": "…", "name": "…", "group": "…", "kind": "image", "url": "https://…", "access": "direct", "interval_s": 60 } ] }
@@ -58,7 +88,7 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 | `id` | ja | stabile Kennung, im Katalog eindeutig |
 | `name` | ja | Anzeigename |
 | `group` | ja | z. B. Stadt Bonn, Hangelar, Flughafen |
-| `kind` | ja | `image` (Bild, wird nachgeladen), `embed` (eingebettete Seite), `hls` (Video) |
+| `kind` | ja | `image` (Bild, wird nachgeladen), `embed` (eingebettete Seite), `hls` (Video), `link` (Kachel öffnet die Seite in einem neuen Tab) |
 | `url` | ja | Adresse der Quelle, `http://` oder `https://` |
 | `access` | ja | `direct`, `embed_only` oder `blocked` (wird nicht abgefragt) |
 | `interval_s` | nein | Takt der Quelle in Sekunden, bei Bildern zugleich das Nachladeintervall |
@@ -68,16 +98,17 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 
 Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 
-## 4. Verhalten
+## 5. Verhalten
 
 - Bilder mit Takt werden im Takt neu geladen. Das alte Bild bleibt stehen, bis das neue fertig ist.
 - Ist ein Bild älter als das Doppelte seines Takts, wird es abgedunkelt.
 - Eingebettete Seiten mit Takt werden im Takt verdeckt neu geladen und erst getauscht, wenn sie fertig sind. Sie laufen eingesperrt (`sandbox`), können das Wandpanel also nicht auf eine andere Seite umleiten.
 - Lädt eine Quelle nicht, steht dort „keine Verbindung“. Bilder erholen sich beim nächsten Takt, spätestens nach 60 Sekunden; Videos werden alle 30 Sekunden neu versucht.
+- Antippen der Karte in der Mitte wechselt zur nächsten Karte (Bonn/Beuel, Bonn–Köln).
 - Antippen vergrößert eine Kachel über den Mittelteil. Nochmal antippen oder 30 Sekunden warten schließt sie.
 - Ist der Katalog nicht ladbar, steht die Adresse mit dem Grund auf dem Bildschirm; alle 60 Sekunden folgt ein neuer Versuch.
 
-## 5. Prüfliste am Wandpanel
+## 6. Prüfliste am Wandpanel
 
 - [ ] Alle 16 Kacheln zeigen ein Bild oder „keine Verbindung“.
 - [ ] Nichts ist abgeschnitten, es gibt keine Rollbalken.

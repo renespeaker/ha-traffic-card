@@ -145,6 +145,7 @@
     if (src.kind === 'image') probeImage(src, box, set);
     else if (src.kind === 'embed') probeEmbed(src, box, set);
     else if (src.kind === 'hls') probeHls(src, box, set);
+    else if (src.kind === 'link') set('look', 'Verknüpfung (öffnet die Seite beim Antippen)');
     else set('err', 'Fehler: unbekannte Art');
   }
 

@@ -1,4 +1,4 @@
-import { builtinCatalog, DEFAULT_LEFT, DEFAULT_RIGHT } from '../src/builtin';
+import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT } from '../src/builtin';
 import { fitScale, parseConfig } from '../src/config';
 
 describe('parseConfig', () => {
@@ -20,7 +20,7 @@ describe('parseConfig', () => {
 
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
-      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [],
+      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], map: [],
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
   });
@@ -36,6 +36,37 @@ describe('parseConfig', () => {
 
   it('lehnt eine Konfiguration ab, die kein Objekt ist', () => {
     expect(() => parseConfig(null)).toThrow(/Konfiguration/);
+  });
+});
+
+describe('Strecken und Karte', () => {
+  it('hat ohne Angabe keine Strecken', () => {
+    expect(parseConfig({}).routes).toEqual([]);
+  });
+
+  it('liest Strecken mit Name, Weg und Sensoren', () => {
+    const c = parseConfig({ routes: [{ name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b'] }, { name: 'X', entities: ['sensor.c'] }] });
+    expect(c.routes).toEqual([
+      { name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b'] },
+      { name: 'X', via: '', entities: ['sensor.c'] },
+    ]);
+  });
+
+  it('lehnt fehlerhafte Strecken mit einem Hinweis auf routes ab', () => {
+    expect(() => parseConfig({ routes: 'x' })).toThrow(/routes/);
+    expect(() => parseConfig({ routes: [{ name: 'X' }] })).toThrow(/routes/);
+    expect(() => parseConfig({ routes: [{ entities: ['sensor.a'] }] })).toThrow(/routes/);
+  });
+
+  it('nimmt beim mitgelieferten Katalog die Standardkarten, sonst keine', () => {
+    expect(parseConfig({}).map).toEqual(DEFAULT_MAPS);
+    expect(parseConfig({ catalog_url: '/x' }).map).toEqual([]);
+  });
+
+  it('nimmt eine oder mehrere Karten aus der Konfiguration', () => {
+    expect(parseConfig({ map: 'a' }).map).toEqual(['a']);
+    expect(parseConfig({ map: ['a', 'b'] }).map).toEqual(['a', 'b']);
+    expect(() => parseConfig({ map: 5 })).toThrow(/map/);
   });
 });
 
@@ -60,7 +91,7 @@ describe('mitgelieferter Katalog', () => {
     const usable = new Set(catalog.sources.filter((s) => s.access !== 'blocked').map((s) => s.id));
     expect(DEFAULT_LEFT.length).toBeLessThanOrEqual(8);
     expect(DEFAULT_RIGHT.length).toBeLessThanOrEqual(8);
-    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT]) {
+    for (const id of [...DEFAULT_LEFT, ...DEFAULT_RIGHT, ...DEFAULT_MAPS]) {
       expect(ids.has(id), id).toBe(true);
       expect(usable.has(id), `${id} ist gesperrt`).toBe(true);
     }

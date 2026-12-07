@@ -1,4 +1,11 @@
-import { DEFAULT_LEFT, DEFAULT_RIGHT } from './builtin';
+import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT } from './builtin';
+
+export interface RouteConfig {
+  name: string;
+  via: string;
+  /** Fahrzeit-Sensoren in Minuten, z. B. aus Waze Travel Time und HERE. */
+  entities: string[];
+}
 
 export interface CardConfig {
   /** Fehlt die Adresse, gilt der mitgelieferte Katalog. */
@@ -7,7 +14,12 @@ export interface CardConfig {
   subtitle: string;
   left: string[];
   right: string[];
+  routes: RouteConfig[];
+  /** Kennungen eingebetteter Karten für die Mitte. */
+  map: string[];
 }
+
+export const MAX_ROUTES = 6;
 
 export const DESIGN_WIDTH = 1280;
 export const DESIGN_HEIGHT = 1024;
@@ -19,6 +31,28 @@ function idList(raw: unknown, field: 'left' | 'right'): string[] {
     throw new Error(`traffic-card: ${field} muss eine Liste von Kennungen sein`);
   }
   return raw as string[];
+}
+
+function isStringList(raw: unknown): raw is string[] {
+  return Array.isArray(raw) && raw.every((v) => typeof v === 'string');
+}
+
+function routeList(raw: unknown): RouteConfig[] {
+  if (raw === undefined) return [];
+  const hint = 'traffic-card: routes muss eine Liste von Strecken mit name und entities sein';
+  if (!Array.isArray(raw)) throw new Error(hint);
+  return raw.map((entry) => {
+    const r = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    if (typeof r.name !== 'string' || !isStringList(r.entities) || r.entities.length === 0) throw new Error(hint);
+    return { name: r.name, via: typeof r.via === 'string' ? r.via : '', entities: r.entities };
+  });
+}
+
+function mapList(raw: unknown, builtin: boolean): string[] {
+  if (raw === undefined) return builtin ? [...DEFAULT_MAPS] : [];
+  if (typeof raw === 'string') return [raw];
+  if (!isStringList(raw)) throw new Error('traffic-card: map muss eine Kennung oder eine Liste von Kennungen sein');
+  return raw;
 }
 
 export function parseConfig(raw: unknown): CardConfig {
@@ -36,6 +70,8 @@ export function parseConfig(raw: unknown): CardConfig {
     subtitle: typeof c.subtitle === 'string' ? c.subtitle : '',
     left: useDefaults ? [...DEFAULT_LEFT] : idList(c.left, 'left'),
     right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
+    routes: routeList(c.routes),
+    map: mapList(c.map, c.catalog_url === undefined),
   };
 }
 

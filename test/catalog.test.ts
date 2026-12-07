@@ -10,6 +10,12 @@ const valid = {
   interval_s: 60,
 };
 
+it('kennt die Quellenart link', () => {
+  const r = parseCatalog({ version: 1, sources: [{ id: 'l', name: 'L', group: 'G', kind: 'link', url: 'https://example.org/', access: 'direct' }] });
+  expect(r.errors).toEqual([]);
+  expect(r.catalog.sources[0].kind).toBe('link');
+});
+
 describe('parseCatalog', () => {
   it('liest einen gültigen Katalog', () => {
     const r = parseCatalog({ version: 1, sources: [valid] });

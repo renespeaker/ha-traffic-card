@@ -223,6 +223,16 @@ describe('tc-tile', () => {
     expect(text(el)).not.toContain('keine Verbindung');
   });
 
+  it('zeigt eine Verknüpfung als antippbaren Verweis in einem neuen Tab und lädt nichts ein', async () => {
+    const el = await mount({ source: source({ kind: 'link', url: 'https://example.org/seite' }) });
+    const a = q<HTMLAnchorElement>(el, 'a.hit')!;
+    expect(a.href).toBe('https://example.org/seite');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toContain('noopener');
+    expect(el.shadowRoot!.querySelector('img, iframe, video')).toBeNull();
+    expect(text(el)).toContain('öffnet die Seite');
+  });
+
   it('zeigt den Takt in Klartext', async () => {
     const el = await mount({ source: source({ interval_s: 600 }) });
     expect(text(el)).toContain('10 min');

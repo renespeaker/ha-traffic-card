@@ -1,4 +1,4 @@
-export type SourceKind = 'image' | 'embed' | 'hls';
+export type SourceKind = 'image' | 'embed' | 'hls' | 'link';
 export type SourceAccess = 'direct' | 'embed_only' | 'blocked';
 
 export interface Source {
@@ -28,7 +28,7 @@ export interface CatalogResult {
   errors: string[];
 }
 
-const KINDS: readonly string[] = ['image', 'embed', 'hls'];
+const KINDS: readonly string[] = ['image', 'embed', 'hls', 'link'];
 const ACCESS: readonly string[] = ['direct', 'embed_only', 'blocked'];
 const REQUIRED_TEXT = ['id', 'name', 'group', 'kind', 'url', 'access'] as const;
 const OPTIONAL_TEXT = ['operator', 'license', 'attribution', 'notes'] as const;

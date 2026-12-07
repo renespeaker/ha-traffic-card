@@ -110,7 +110,7 @@ describe('traffic-card', () => {
 
   it('zeigt Titel, Untertitel und die Platzhalter der späteren Abschnitte', async () => {
     const el = await mount({ title: 'Lage Beuel', subtitle: 'Wandpanel' });
-    for (const t of ['Lage Beuel', 'Wandpanel', 'Fahrzeiten folgen', 'Verkehrslage folgt', 'Meldungen, Abfahrten, Rhein und Wetter folgen']) {
+    for (const t of ['Lage Beuel', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt', 'Meldungen, Abfahrten, Rhein und Wetter folgen']) {
       expect(text(el)).toContain(t);
     }
   });
@@ -140,6 +140,60 @@ describe('traffic-card', () => {
     const cards = (window as unknown as { customCards: { type: string; name: string }[] }).customCards;
     expect(cards.filter((c) => c.type === 'traffic-card')).toEqual([expect.objectContaining({ name: 'Traffic Card' })]);
     expect((document.createElement('traffic-card') as TrafficCard).getCardSize()).toBe(12);
+  });
+
+  describe('Fahrzeiten und Karte', () => {
+    const maps = { version: 1, sources: [src('a'), { ...src('m1'), kind: 'embed', url: 'https://example.org/m1' }, { ...src('m2'), kind: 'embed', url: 'https://example.org/m2' }] };
+    const centerTile = (el: TrafficCard) => el.shadowRoot!.querySelector<TcTile>('.center tc-tile');
+
+    it('weist ohne Strecken darauf hin, dass noch keine eingerichtet sind', async () => {
+      const el = await mount({});
+      expect(el.shadowRoot!.querySelector('.travel')!.textContent).toContain('Noch keine Strecken eingerichtet');
+    });
+
+    it('zeigt je Strecke Name, Weg, Median und Spanne aus den Sensoren von Home Assistant', async () => {
+      const el = await mount({ routes: [{ name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b', 'sensor.c'] }] });
+      el.hass = { states: { 'sensor.a': { state: '31' }, 'sensor.b': { state: '35.4' }, 'sensor.c': { state: '44' } } };
+      await el.updateComplete;
+      const route = el.shadowRoot!.querySelector('.route')!.textContent!.replace(/\s+/g, ' ');
+      expect(route).toContain('Beuel → Köln');
+      expect(route).toContain('A59');
+      expect(route).toContain('35 min');
+      expect(route).toContain('31–44');
+      expect(route).toContain('3 Quellen');
+    });
+
+    it('zeigt „keine Daten“, wenn kein Sensor einen Wert liefert', async () => {
+      const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: 'unavailable' } } };
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector('.route')!.textContent).toContain('keine Daten');
+    });
+
+    it('zeigt höchstens sechs Strecken', async () => {
+      const routes = Array.from({ length: 8 }, (_, i) => ({ name: `R${i}`, entities: ['sensor.a'] }));
+      const el = await mount({ routes });
+      expect(el.shadowRoot!.querySelectorAll('.route')).toHaveLength(6);
+    });
+
+    it('zeigt in der Mitte die erste Karte und wechselt beim Antippen zur nächsten und zurück', async () => {
+      fetchMock.mockImplementation(async () => okResponse(maps));
+      const el = await mount({ left: ['a'], map: ['m1', 'm2'] });
+      expect(centerTile(el)!.source?.id).toBe('m1');
+      centerTile(el)!.shadowRoot!.querySelector<HTMLElement>('.hit')!.click();
+      await el.updateComplete;
+      expect(centerTile(el)!.source?.id).toBe('m2');
+      expect(el.expandedId).toBeNull();
+      centerTile(el)!.shadowRoot!.querySelector<HTMLElement>('.hit')!.click();
+      await el.updateComplete;
+      expect(centerTile(el)!.source?.id).toBe('m1');
+    });
+
+    it('zeigt ohne Karte den Platzhalter', async () => {
+      const el = await mount({ left: ['a'] });
+      expect(centerTile(el)).toBeNull();
+      expect(text(el)).toContain('Verkehrslage folgt');
+    });
   });
 
   describe('Vergrößern', () => {
