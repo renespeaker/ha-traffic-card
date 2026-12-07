@@ -127,6 +127,11 @@ describe('tc-tile', () => {
     expect(q(el, 'iframe')!.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
   });
 
+  it('erlaubt einem eingebetteten Player, von selbst zu starten', async () => {
+    const el = await mount({ source: embed() });
+    expect(q(el, 'iframe')!.getAttribute('allow')).toBe('autoplay; fullscreen');
+  });
+
   it('lädt eine eingebettete Seite mit Takt verdeckt neu und tauscht erst nach dem Laden', async () => {
     const el = await mount({ source: embed({ interval_s: 20 }) });
     const first = frames(el)[0];

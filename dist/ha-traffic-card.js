@@ -13993,6 +13993,7 @@ var Dl, Ol = 1e4, kl = 3e4, Al = 6e4, jl = (Dl = class extends Oe {
           src=${e.url}
           title=${e.name}
           sandbox="allow-scripts allow-same-origin"
+          allow="autoplay; fullscreen"
           referrerpolicy="no-referrer-when-downgrade"
           @load=${() => this.onFrameLoad(t)}
         ></iframe>`) : e.kind === "hls" ? P`<video .muted=${!0} autoplay playsinline @playing=${() => this.failed = !1}></video>` : P`

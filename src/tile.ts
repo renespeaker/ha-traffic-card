@@ -233,6 +233,7 @@ export class TcTile extends LitElement {
           src=${src.url}
           title=${src.name}
           sandbox="allow-scripts allow-same-origin"
+          allow="autoplay; fullscreen"
           referrerpolicy="no-referrer-when-downgrade"
           @load=${() => this.onFrameLoad(frame)}
         ></iframe>`,
