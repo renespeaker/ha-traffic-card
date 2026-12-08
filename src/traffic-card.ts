@@ -730,7 +730,12 @@ export class TrafficCard extends LitElement {
         ${shown.map((id, index) => {
           const source = this.sources?.get(id);
           return html`<div class="slot">
-            <tc-tile .source=${source} .missingId=${source ? undefined : id} .expanded=${index === expandedIndex}></tc-tile>
+            <tc-tile
+              .source=${source}
+              .missingId=${source ? undefined : id}
+              .expanded=${index === expandedIndex}
+              .linkCloseS=${this.config?.link_close_s ?? 45}
+            ></tc-tile>
           </div>`;
         })}
         ${empty.map(() => html`<div class="slot empty"></div>`)}

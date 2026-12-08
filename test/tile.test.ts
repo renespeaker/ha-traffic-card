@@ -223,14 +223,64 @@ describe('tc-tile', () => {
     expect(text(el)).not.toContain('keine Verbindung');
   });
 
-  it('zeigt eine Verknüpfung als antippbaren Verweis in einem neuen Tab und lädt nichts ein', async () => {
-    const el = await mount({ source: source({ kind: 'link', url: 'https://example.org/seite' }) });
-    const a = q<HTMLAnchorElement>(el, 'a.hit')!;
-    expect(a.href).toBe('https://example.org/seite');
-    expect(a.target).toBe('_blank');
-    expect(a.rel).toContain('noopener');
-    expect(el.shadowRoot!.querySelector('img, iframe, video')).toBeNull();
-    expect(text(el)).toContain('öffnet die Seite');
+  describe('Verknüpfung', () => {
+    const link = (over: Partial<Source> = {}) => source({ kind: 'link', url: 'https://example.org/seite', ...over });
+    let opened: { close: ReturnType<typeof vi.fn>; closed: boolean };
+    let open: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      opened = { close: vi.fn(), closed: false };
+      open = vi.fn(() => opened);
+      vi.stubGlobal('open', open);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('lädt nichts ein und sagt, dass Antippen die Seite öffnet', async () => {
+      const el = await mount({ source: link() });
+      expect(el.shadowRoot!.querySelector('img, iframe, video, a')).toBeNull();
+      expect(text(el)).toContain('öffnet die Seite');
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('öffnet die Seite beim Antippen in einem neuen Tab und schließt ihn nach der eingestellten Zeit von selbst', async () => {
+      const el = await mount({ source: link(), linkCloseS: 45 });
+      q<HTMLElement>(el, '.hit')!.click();
+      await el.updateComplete;
+      expect(open).toHaveBeenCalledWith('https://example.org/seite', '_blank');
+      expect(text(el)).toContain('schließt sich nach 45 s');
+      vi.advanceTimersByTime(44_000);
+      expect(opened.close).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1_000);
+      await el.updateComplete;
+      expect(opened.close).toHaveBeenCalledTimes(1);
+      expect(text(el)).toContain('öffnet die Seite');
+    });
+
+    it('öffnet keinen zweiten Tab, solange der erste offen ist, und meldet kein Vergrößern', async () => {
+      const el = await mount({ source: link() });
+      const seen: string[] = [];
+      document.body.addEventListener('tc-toggle', () => seen.push('x'));
+      q<HTMLElement>(el, '.hit')!.click();
+      q<HTMLElement>(el, '.hit')!.click();
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual([]);
+    });
+
+    it('schließt den Tab und den Zeitgeber, wenn die Kachel entfernt wird', async () => {
+      const el = await mount({ source: link() });
+      q<HTMLElement>(el, '.hit')!.click();
+      el.remove();
+      expect(opened.close).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('sagt es, wenn der Browser das Öffnen blockiert', async () => {
+      open.mockReturnValue(null);
+      const el = await mount({ source: link() });
+      q<HTMLElement>(el, '.hit')!.click();
+      await el.updateComplete;
+      expect(text(el)).toContain('Pop-ups');
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it('zeigt den Takt in Klartext', async () => {

@@ -103,6 +103,7 @@ info: true             # false blendet das Infoband aus und ruft nichts ab
 roads: [A59, A565, A562, A555]
 location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
 nina: '053140000000'   # Regionalschlüssel für NINA (Bonn), false schaltet NINA ab
+link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
 stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
   - { name: Nonnenpfad, id: 'de:05314:65343' }
   - { name: Gerhardstr., id: 'de:05314:65355' }
@@ -120,7 +121,7 @@ stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
 | `id` | ja | stabile Kennung, im Katalog eindeutig |
 | `name` | ja | Anzeigename |
 | `group` | ja | z. B. Stadt Bonn, Hangelar, Flughafen |
-| `kind` | ja | `image` (Bild, wird nachgeladen), `embed` (eingebettete Seite), `hls` (Video), `link` (Kachel öffnet die Seite in einem neuen Tab) |
+| `kind` | ja | `image` (Bild, wird nachgeladen), `embed` (eingebettete Seite), `hls` (Video), `link` (Kachel öffnet die Seite in einem neuen Tab und schließt ihn nach `link_close_s` Sekunden von selbst) |
 | `url` | ja | Adresse der Quelle, `http://` oder `https://` |
 | `access` | ja | `direct`, `embed_only` oder `blocked` (wird nicht abgefragt) |
 | `interval_s` | nein | Takt der Quelle in Sekunden, bei Bildern zugleich das Nachladeintervall |

@@ -19,10 +19,13 @@ export class TcTile extends LitElement {
   @property({ attribute: false }) source?: Source;
   @property({ attribute: false }) missingId?: string;
   @property({ type: Boolean, reflect: true }) expanded = false;
+  /** Sekunden, nach denen ein über eine Verknüpfung geöffneter Tab von selbst schließt. */
+  @property({ attribute: false }) linkCloseS = 45;
 
   @state() private loaderSrc = '';
   @state() private shownSrc = '';
   @state() private failed = false;
+  @state() private linkState: 'idle' | 'open' | 'blocked' = 'idle';
   @state() private frames: Frame[] = [];
 
   private lastOk: number | null = null;
@@ -31,6 +34,8 @@ export class TcTile extends LitElement {
   private staleTimer?: ReturnType<typeof setInterval>;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private detachVideo?: () => void;
+  private linkWindow?: { close(): void } | null;
+  private linkTimer?: ReturnType<typeof setTimeout>;
 
   static override styles = css`
     :host {
@@ -187,6 +192,28 @@ export class TcTile extends LitElement {
     this.reloadTimer = this.staleTimer = this.retryTimer = undefined;
     this.detachVideo?.();
     this.detachVideo = undefined;
+    this.closeLink();
+  }
+
+  /** Öffnet die Seite in einem eigenen Tab und holt das Wandpanel nach Ablauf der Zeit von selbst zurück. */
+  private openLink(): void {
+    const src = this.usable;
+    if (!src || this.linkState === 'open') return;
+    this.linkWindow = window.open(src.url, '_blank');
+    if (!this.linkWindow) {
+      this.linkState = 'blocked';
+      return;
+    }
+    this.linkState = 'open';
+    this.linkTimer = setTimeout(() => this.closeLink(), this.linkCloseS * 1000);
+  }
+
+  private closeLink(): void {
+    clearTimeout(this.linkTimer);
+    this.linkTimer = undefined;
+    this.linkWindow?.close();
+    this.linkWindow = undefined;
+    this.linkState = 'idle';
   }
 
   private startVideo(video: HTMLVideoElement): void {
@@ -241,7 +268,13 @@ export class TcTile extends LitElement {
       );
     }
     if (src.kind === 'link') {
-      return html`<div class="note">antippen öffnet die Seite</div>`;
+      const hint =
+        this.linkState === 'open'
+          ? `Seite ist geöffnet und schließt sich nach ${this.linkCloseS} s von selbst`
+          : this.linkState === 'blocked'
+            ? 'Der Browser blockiert Pop-ups für diese Seite'
+            : 'antippen öffnet die Seite';
+      return html`<div class="note">${hint}</div>`;
     }
     if (src.kind === 'hls') {
       return html`<video .muted=${true} autoplay playsinline @playing=${() => (this.failed = false)}></video>`;
@@ -265,9 +298,7 @@ export class TcTile extends LitElement {
         <span class="name">${src.name}</span>
         ${src.kind === 'hls' ? html`<span class="live">LIVE</span>` : html`<span>${intervalLabel(src.interval_s)}</span>`}
       </div>
-      ${src.kind === 'link' && !blocked
-        ? html`<a class="hit" href=${src.url} target="_blank" rel="noopener noreferrer" aria-label=${src.name}></a>`
-        : html`<div class="hit" @click=${this.toggle}></div>`}
+      <div class="hit" @click=${src.kind === 'link' && !blocked ? this.openLink : this.toggle}></div>
     `;
   }
 }

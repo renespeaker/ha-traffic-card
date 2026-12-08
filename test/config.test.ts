@@ -21,7 +21,7 @@ describe('parseConfig', () => {
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
       catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], map: [], toggles: [],
-      theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555'], location: { lat: 50.74, lon: 7.13 }, stops: [], nina: '053140000000',
+      theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555'], location: { lat: 50.74, lon: 7.13 }, stops: [], nina: '053140000000', link_close_s: 45,
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
   });
@@ -104,6 +104,17 @@ describe('Haltestellen', () => {
     expect(parseConfig({ stops: [{ name: 'X', id: 'de:1:2' }] }).stops).toEqual([{ name: 'X', id: 'de:1:2' }]);
     expect(() => parseConfig({ stops: [{ name: 'X' }] })).toThrow(/stops/);
     expect(() => parseConfig({ stops: 'x' })).toThrow(/stops/);
+  });
+});
+
+describe('Verknüpfungen', () => {
+  it('schließt geöffnete Seiten nach 45 Sekunden, wenn nichts anderes genannt ist', () => {
+    expect(parseConfig({}).link_close_s).toBe(45);
+    expect(parseConfig({ link_close_s: 120 }).link_close_s).toBe(120);
+  });
+  it('lehnt unbrauchbare Zeiten ab', () => {
+    expect(() => parseConfig({ link_close_s: 0 })).toThrow(/link_close_s/);
+    expect(() => parseConfig({ link_close_s: 'x' })).toThrow(/link_close_s/);
   });
 });
 

@@ -38,6 +38,8 @@ export interface CardConfig {
   stops: StopConfig[];
   /** Amtlicher Regionalschlüssel für NINA-Warnungen (zwölf Stellen), leer schaltet sie ab. */
   nina: string;
+  /** Sekunden, nach denen ein über eine Verknüpfungs-Kachel geöffneter Tab von selbst schließt. */
+  link_close_s: number;
 }
 
 /** Kreisfreie Stadt Bonn. */
@@ -102,6 +104,14 @@ function stopList(raw: unknown, builtin: boolean): StopConfig[] {
   });
 }
 
+function linkCloseOf(raw: unknown): number {
+  if (raw === undefined) return 45;
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 5 || raw > 3600) {
+    throw new Error('traffic-card: link_close_s muss eine Zahl zwischen 5 und 3600 sein');
+  }
+  return raw;
+}
+
 function ninaOf(raw: unknown): string {
   if (raw === undefined) return DEFAULT_NINA;
   if (raw === false || raw === '') return '';
@@ -163,6 +173,7 @@ export function parseConfig(raw: unknown): CardConfig {
     location: locationOf(c.location),
     stops: stopList(c.stops, c.catalog_url === undefined),
     nina: ninaOf(c.nina),
+    link_close_s: linkCloseOf(c.link_close_s),
   };
 }
 
