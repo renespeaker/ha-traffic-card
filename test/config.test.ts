@@ -48,9 +48,14 @@ describe('Strecken und Karte', () => {
   it('liest Strecken mit Name, Weg und Sensoren', () => {
     const c = parseConfig({ routes: [{ name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b'] }, { name: 'X', entities: ['sensor.c'] }] });
     expect(c.routes).toEqual([
-      { name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b'] },
-      { name: 'X', via: '', entities: ['sensor.c'] },
+      { name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b'], arrive: '' },
+      { name: 'X', via: '', entities: ['sensor.c'], arrive: '' },
     ]);
+  });
+
+  it('liest eine Ankunftszeit je Strecke und lehnt unlesbare ab', () => {
+    expect(parseConfig({ routes: [{ name: 'X', entities: ['sensor.c'], arrive: '08:00' }] }).routes[0].arrive).toBe('08:00');
+    expect(() => parseConfig({ routes: [{ name: 'X', entities: ['sensor.c'], arrive: '8 Uhr' }] })).toThrow(/arrive/);
   });
 
   it('lehnt fehlerhafte Strecken mit einem Hinweis auf routes ab', () => {

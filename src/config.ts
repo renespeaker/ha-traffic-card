@@ -12,6 +12,8 @@ export interface RouteConfig {
   via: string;
   /** Fahrzeit-Sensoren in Minuten, z. B. aus Waze Travel Time und HERE. */
   entities: string[];
+  /** Gewünschte Ankunftszeit als HH:MM; leer heißt keine Abfahrtsempfehlung. */
+  arrive: string;
 }
 
 export interface CardConfig {
@@ -74,7 +76,10 @@ function routeList(raw: unknown): RouteConfig[] {
   return raw.map((entry) => {
     const r = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     if (typeof r.name !== 'string' || !isStringList(r.entities) || r.entities.length === 0) throw new Error(hint);
-    return { name: r.name, via: typeof r.via === 'string' ? r.via : '', entities: r.entities };
+    if (r.arrive !== undefined && (typeof r.arrive !== 'string' || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(r.arrive))) {
+      throw new Error('traffic-card: arrive muss eine Uhrzeit wie 08:00 sein');
+    }
+    return { name: r.name, via: typeof r.via === 'string' ? r.via : '', entities: r.entities, arrive: r.arrive ?? '' };
   });
 }
 

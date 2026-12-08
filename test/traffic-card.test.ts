@@ -207,6 +207,28 @@ describe('traffic-card', () => {
       expect(el.shadowRoot!.querySelector('.route')!.textContent).toContain('35');
     });
 
+    it('nennt bei einer Ankunftszeit die späteste Abfahrt', async () => {
+      vi.setSystemTime(new Date(2026, 11, 8, 6, 30));
+      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'], arrive: '08:00' }] });
+      el.hass = { states: { 'sensor.a': { state: '38' } } };
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector('.rleave')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('los bis 07:22');
+    });
+
+    it('zeigt in der Kopfzeile die Gesamtlage mit dem Grund', async () => {
+      vi.setSystemTime(new Date(2026, 11, 7, 8, 10));
+      const at = (daysAgo: number) => new Date(2026, 11, 7 - daysAgo, 8, 0).getTime();
+      const callWS = vi.fn(async (_message: unknown) => ({ 'sensor.a': [{ start: at(7), mean: 26 }, { start: at(14), mean: 28 }] }));
+      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'] }] });
+      const status = () => el.shadowRoot!.querySelector('.status')!;
+      expect(status().textContent).toContain('Lage ruhig');
+      el.hass = { states: { 'sensor.a': { state: '48' } }, callWS };
+      await settle(el);
+      expect(status().classList.contains('bad')).toBe(true);
+      expect(status().textContent!.replace(/\s+/g, ' ')).toContain('Lage kritisch');
+      expect(status().textContent).toContain('Beuel → Köln +21 min');
+    });
+
     it('zeigt „keine Daten“, wenn kein Sensor einen Wert liefert', async () => {
       const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
       el.hass = { states: { 'sensor.a': { state: 'unavailable' } } };

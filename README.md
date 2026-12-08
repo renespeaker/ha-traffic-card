@@ -66,6 +66,7 @@ routes:
     entities: [sensor.beuel_bonn_zentrum]
   - name: Beuel → Köln Deutz
     via: A59
+    arrive: '08:00'
     entities: [sensor.beuel_koeln_deutz, sensor.here_beuel_koeln_deutz]
   - name: Beuel → Flughafen
     via: A59
@@ -79,6 +80,10 @@ routes:
 ```
 
 Vergleich mit dem Üblichen: Die Karte liest aus dem Verlauf von Home Assistant die stündlichen Mittelwerte der letzten vier Wochen und zeigt, wie die aktuelle Fahrzeit gegenüber derselben Stunde am selben Wochentag liegt („+8 min“, „wie üblich“). Das erscheint von selbst, sobald ein Sensor für diese Stunde mindestens zwei Vorwochen Verlauf hat.
+
+Abfahrtsempfehlung: Mit `arrive: '08:00'` an einer Strecke zeigt die Karte die späteste Abfahrt („los bis 07:22“), in den letzten zehn Minuten in Orange, danach „zu spät für 08:00“.
+
+Gesamtlage: In der Kopfzeile steht „Lage ruhig“, „angespannt“ oder „kritisch“ mit dem Auslöser. Gelb machen erhöhte Fahrzeiten, Autobahnwarnungen und mittlere Warnungen, Rot stark erhöhte Fahrzeiten und schwere Warnungen. Dauerhafte Sperrungen und leichte Warnungen zählen nicht.
 
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 

@@ -4,10 +4,11 @@ import { buildAttribution } from './attribution';
 import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
-import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig } from './config';
+import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig, type RouteConfig } from './config';
 import { loadDepartures, type StopDepartures } from './departures';
 import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
-import { compareToUsual, usualMinutes, type StatisticRow } from './usual';
+import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
+import { leaveBy, overallStatus } from './status';
 import { median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
 
@@ -237,7 +238,58 @@ export class TrafficCard extends LitElement {
     }
     header .subtitle {
       color: var(--tc-muted);
+    }
+    .status {
       flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      align-self: center;
+      gap: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .status .dot {
+      flex: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--tc-good);
+    }
+    .status.warn .dot {
+      background: var(--tc-warn);
+    }
+    .status.bad .dot {
+      background: var(--tc-bad);
+    }
+    .sreason {
+      font-weight: 400;
+      color: var(--tc-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rhead {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+    .rhead .rname {
+      flex: 1;
+      min-width: 0;
+    }
+    .rleave {
+      flex: none;
+      font-size: 11px;
+      color: var(--tc-muted);
+    }
+    .rleave.soon {
+      color: var(--tc-warn);
+      font-weight: 600;
+    }
+    .rleave.late {
+      color: var(--tc-bad);
+      font-weight: 600;
     }
     button.toggle {
       align-self: center;
@@ -663,6 +715,27 @@ export class TrafficCard extends LitElement {
     if (count > 1) this.mapIndex = (this.mapIndex + 1) % count;
   }
 
+  /** Übliche Fahrzeit der Strecke (Median über ihre Sensoren) und die Einordnung der aktuellen dagegen. */
+  private compareRoute(route: RouteConfig, summary: RouteSummary | undefined): { usual: number | null; compared: UsualComparison | null } {
+    const usual = median(route.entities.map((id) => this.usual.get(id)).filter((v): v is number => v !== undefined));
+    const minutes = summary?.minutes ?? null;
+    return { usual, compared: minutes !== null && usual !== null ? compareToUsual(minutes, Math.round(usual)) : null };
+  }
+
+  private renderStatus(config: CardConfig) {
+    const routes = config.routes.slice(0, MAX_ROUTES).flatMap((route, index) => {
+      const { compared } = this.compareRoute(route, this.travel[index]);
+      return compared ? [{ name: route.name, level: compared.level, label: compared.label }] : [];
+    });
+    const status = overallStatus({
+      routes,
+      notices: this.info?.notices ?? [],
+      alerts: [...(this.info?.nina ?? []), ...(this.info?.alerts ?? [])],
+    });
+    const reasons = status.reasons.slice(0, 2).join(' · ');
+    return html`<span class="status ${status.level}"><span class="dot"></span>${status.label}${reasons ? html`<span class="sreason"> · ${reasons}</span>` : nothing}</span>`;
+  }
+
   private renderTravel(config: CardConfig) {
     const routes = config.routes.slice(0, MAX_ROUTES);
     if (routes.length === 0) {
@@ -674,11 +747,14 @@ export class TrafficCard extends LitElement {
           const s = this.travel[index];
           const has = s !== undefined && s.minutes !== null;
           const sources = !has ? '' : s.count === 1 ? '1 Quelle' : `${s.min}–${s.max} · ${s.count} Quellen`;
-          const usual = median(route.entities.map((id) => this.usual.get(id)).filter((v): v is number => v !== undefined));
-          const compared = has && usual !== null ? compareToUsual(s.minutes as number, Math.round(usual)) : null;
+          const { usual, compared } = this.compareRoute(route, s);
+          const leave = has && route.arrive !== '' ? leaveBy(route.arrive, s.minutes as number, new Date()) : null;
           return html`
             <div class="route">
-              <div class="rname">${route.name}</div>
+              <div class="rhead">
+                <div class="rname">${route.name}</div>
+                ${leave ? html`<div class="rleave ${leave.state}">${leave.state === 'late' ? 'zu spät für' : 'los bis'} ${leave.state === 'late' ? route.arrive : leave.time}</div>` : nothing}
+              </div>
               <div class="rtime">
                 ${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}
                 ${compared ? html`<span class="rdiff ${compared.level}">${compared.label}</span>` : nothing}
@@ -769,6 +845,7 @@ export class TrafficCard extends LitElement {
         <header>
           <span class="title">${config.title}</span>
           <span class="subtitle">${config.subtitle}</span>
+          ${this.renderStatus(config)}
           ${config.toggles.map(
             (t) => html`<button
               class="toggle"
