@@ -232,6 +232,24 @@ describe('traffic-card', () => {
       expect(status().textContent).toContain('Beuel → Köln +21 min');
     });
 
+    it('findet Waze-Sensoren von selbst, wenn keine Strecken eingetragen sind', async () => {
+      const el = await mount({});
+      el.hass = { states: { 'sensor.beuel_koeln': { state: '34.6', attributes: { attribution: 'Powered by Waze', friendly_name: 'Beuel → Köln', route: 'A59' } } } };
+      await el.updateComplete;
+      const route = el.shadowRoot!.querySelector('.route')!.textContent!.replace(/\s+/g, ' ');
+      expect(route).toContain('Beuel → Köln');
+      expect(route).toContain('35 min');
+      expect(route).toContain('A59');
+    });
+
+    it('nimmt eingetragene Strecken statt der gefundenen', async () => {
+      const el = await mount({ routes: [{ name: 'Eigene', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: '9' }, 'sensor.w': { state: '34', attributes: { attribution: 'Powered by Waze', friendly_name: 'Gefunden' } } } };
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelectorAll('.route')).toHaveLength(1);
+      expect(el.shadowRoot!.querySelector('.route')!.textContent).toContain('Eigene');
+    });
+
     it('zeigt „keine Daten“, wenn kein Sensor einen Wert liefert', async () => {
       const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
       el.hass = { states: { 'sensor.a': { state: 'unavailable' } } };

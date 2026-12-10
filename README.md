@@ -55,6 +55,8 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 
 Die Karte rechnet nicht selbst, sie liest Fahrzeit-Sensoren aus Home Assistant (Zustand in Minuten). Nennt eine Strecke mehrere Sensoren, zeigt die Karte den Median und die Spanne; ein einzelner Ausreißer verschiebt den Wert dann nicht. Werte, die seit mehr als 20 Minuten nicht gemeldet wurden, zählen nicht mit.
 
+Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.
+
 Sensoren anlegen, ohne Schlüssel: Einstellungen → Geräte & Dienste → Integration hinzufügen → „Waze Travel Time“. Je Strecke ein Eintrag mit Start, Ziel und Region „Europa“. Als Start oder Ziel geht auch `zone.home`. Über „Konfigurieren“ lässt sich ein Weg erzwingen (Feld „Straße muss enthalten sein“, z. B. `A59`). Weitere Quellen wie „HERE Travel Time“ (mit kostenlosem Schlüssel) kommen einfach als zweiter Sensor in dieselbe Strecke.
 
 ```yaml

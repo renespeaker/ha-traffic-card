@@ -9,7 +9,7 @@ import { loadDepartures, parseDepartures, type StopDepartures } from './departur
 import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
-import { median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
+import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import './tile';
 
 const RETRY_MS = 60_000;
@@ -70,6 +70,9 @@ export class TrafficCard extends LitElement {
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
   @state() private travel: RouteSummary[] = [];
   private travelKey = '';
+  /** Eingetragene Strecken, sonst die in Home Assistant gefundenen Waze-Sensoren. */
+  private routes: RouteConfig[] = [];
+  private routeKey = '';
 
   private _hass: unknown;
   private loadRun = 0;
@@ -552,7 +555,7 @@ export class TrafficCard extends LitElement {
   private async loadUsual(): Promise<void> {
     const config = this.config;
     const hass = this._hass as { callWS?: (message: Record<string, unknown>) => Promise<unknown> } | undefined;
-    const ids = [...new Set(config?.routes.slice(0, MAX_ROUTES).flatMap((r) => r.entities) ?? [])];
+    const ids = [...new Set(this.routes.flatMap((r) => r.entities))];
     if (!config || typeof hass?.callWS !== 'function' || ids.length === 0 || this.usualState === 'loading') return;
     this.usualState = 'loading';
     const now = new Date();
@@ -715,8 +718,15 @@ export class TrafficCard extends LitElement {
   }
 
   private updateTravel(): void {
-    const routes = this.config?.routes.slice(0, MAX_ROUTES) ?? [];
     const states = (this._hass as { states?: EntityStates } | undefined)?.states;
+    const configured = this.config?.routes ?? [];
+    const routes = (configured.length > 0 ? configured : this.config ? discoverRoutes(states) : []).slice(0, MAX_ROUTES);
+    const routeKey = JSON.stringify(routes);
+    if (routeKey !== this.routeKey) {
+      this.routeKey = routeKey;
+      this.routes = routes;
+      this.travelKey = '';
+    }
     const travel = routes.map((r) => summarizeRoute(states, r.entities, Date.now()));
     const key = JSON.stringify(travel);
     if (key === this.travelKey) return;
@@ -749,8 +759,8 @@ export class TrafficCard extends LitElement {
     return { usual, compared: minutes !== null && usual !== null ? compareToUsual(minutes, Math.round(usual)) : null };
   }
 
-  private renderStatus(config: CardConfig) {
-    const routes = config.routes.slice(0, MAX_ROUTES).flatMap((route, index) => {
+  private renderStatus() {
+    const routes = this.routes.flatMap((route, index) => {
       const { compared } = this.compareRoute(route, this.travel[index]);
       return compared ? [{ name: route.name, level: compared.level, label: compared.label }] : [];
     });
@@ -763,10 +773,10 @@ export class TrafficCard extends LitElement {
     return html`<span class="status ${status.level}"><span class="dot"></span>${status.label}${reasons ? html`<span class="sreason"> · ${reasons}</span>` : nothing}</span>`;
   }
 
-  private renderTravel(config: CardConfig) {
-    const routes = config.routes.slice(0, MAX_ROUTES);
+  private renderTravel() {
+    const routes = this.routes;
     if (routes.length === 0) {
-      return html`<div class="travel frame">Noch keine Strecken eingerichtet. Die Anleitung steht im README unter „Fahrzeiten“.</div>`;
+      return html`<div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>`;
     }
     return html`
       <div class="travel">
@@ -873,7 +883,7 @@ export class TrafficCard extends LitElement {
         <header>
           <span class="title">${config.title}</span>
           <span class="subtitle">${config.subtitle}</span>
-          ${this.renderStatus(config)}
+          ${this.renderStatus()}
           ${config.toggles.map(
             (t) => html`<button
               class="toggle"
@@ -885,7 +895,7 @@ export class TrafficCard extends LitElement {
           )}
           <span class="clock">${this.clock}</span>
         </header>
-        ${this.renderTravel(config)}
+        ${this.renderTravel()}
         ${this.renderMid(config)}
         ${config.info ? this.renderInfo() : nothing}
         <div class="foot">

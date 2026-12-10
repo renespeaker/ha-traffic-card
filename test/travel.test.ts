@@ -1,4 +1,4 @@
-import { median, summarizeRoute } from '../src/travel';
+import { discoverRoutes, median, summarizeRoute } from '../src/travel';
 
 const NOW = Date.parse('2026-12-07T08:00:00Z');
 const at = (minAgo: number) => new Date(NOW - minAgo * 60_000).toISOString();
@@ -9,6 +9,30 @@ describe('median', () => {
     expect(median([30, 10, 20])).toBe(20);
     expect(median([10, 20, 30, 100])).toBe(25);
     expect(median([])).toBeNull();
+  });
+});
+
+describe('discoverRoutes', () => {
+  const waze = (name: string, route?: string) => ({ state: '21', attributes: { attribution: 'Powered by Waze', friendly_name: name, route, unit_of_measurement: 'min' } });
+
+  it('findet Waze-Fahrzeiten und nimmt Namen und Weg aus dem Sensor, nach Namen sortiert', () => {
+    const states = {
+      'sensor.zuhause_koeln': waze('Zuhause → Köln', 'A59'),
+      'sensor.bonn_zentrum': waze('Beuel → Bonn Zentrum', 'Sankt Augustiner Straße; Kennedybrücke'),
+      'sensor.temperatur': { state: '21', attributes: { friendly_name: 'Temperatur' } },
+      'binary_sensor.waze': waze('Kein Sensor'),
+    };
+    expect(discoverRoutes(states)).toEqual([
+      { name: 'Beuel → Bonn Zentrum', via: 'Sankt Augustiner Straße; Kennedybrücke', entities: ['sensor.bonn_zentrum'], arrive: '' },
+      { name: 'Zuhause → Köln', via: 'A59', entities: ['sensor.zuhause_koeln'], arrive: '' },
+    ]);
+  });
+
+  it('nimmt die Kennung als Namen, wenn der Sensor keinen hat, und kommt ohne Daten aus', () => {
+    expect(discoverRoutes({ 'sensor.x': { state: '5', attributes: { attribution: 'Powered by Waze' } } })).toEqual([
+      { name: 'sensor.x', via: '', entities: ['sensor.x'], arrive: '' },
+    ]);
+    expect(discoverRoutes(undefined)).toEqual([]);
   });
 });
 

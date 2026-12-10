@@ -39,3 +39,22 @@ export function summarizeRoute(states: EntityStates | undefined, entities: strin
   if (mid === null) return { minutes: null, min: null, max: null, count: 0 };
   return { minutes: Math.round(mid), min: Math.round(Math.min(...values)), max: Math.round(Math.max(...values)), count: values.length };
 }
+
+export interface DiscoveredRoute {
+  name: string;
+  via: string;
+  entities: string[];
+  arrive: string;
+}
+
+/** Findet die Fahrzeit-Sensoren der Integration „Waze Travel Time“ in Home Assistant, nach Namen sortiert. */
+export function discoverRoutes(states: EntityStates | undefined): DiscoveredRoute[] {
+  const routes: DiscoveredRoute[] = [];
+  for (const [id, entity] of Object.entries(states ?? {})) {
+    const attributes = entity?.attributes ?? {};
+    if (!id.startsWith('sensor.') || typeof attributes.attribution !== 'string' || !/waze/i.test(attributes.attribution)) continue;
+    const name = typeof attributes.friendly_name === 'string' && attributes.friendly_name.trim() !== '' ? attributes.friendly_name.trim() : id;
+    routes.push({ name, via: typeof attributes.route === 'string' ? attributes.route : '', entities: [id], arrive: '' });
+  }
+  return routes.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
