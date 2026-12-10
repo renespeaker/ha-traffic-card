@@ -4,8 +4,8 @@ import { buildAttribution } from './attribution';
 import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
-import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, type CardConfig, type RouteConfig } from './config';
-import { loadDepartures, type StopDepartures } from './departures';
+import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, sideGrid, type CardConfig, type RouteConfig } from './config';
+import { loadDepartures, parseDepartures, type StopDepartures } from './departures';
 import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
@@ -327,8 +327,8 @@ export class TrafficCard extends LitElement {
     }
     .side {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
       gap: 6px;
       min-height: 0;
     }
@@ -455,6 +455,7 @@ export class TrafficCard extends LitElement {
     this._hass = value;
     this.applyTheme();
     this.updateTravel();
+    this.watchStopEntities();
     if (this.usualState === 'idle' && this.isConnected) void this.loadUsual();
   }
   get hass(): unknown {
@@ -591,7 +592,7 @@ export class TrafficCard extends LitElement {
     if (!this.config?.info) return;
     void this.refreshInfo();
     this.infoTimer = setInterval(() => void this.refreshInfo(), INFO_MS);
-    if (this.config.stops.length === 0) return;
+    if (!this.config.stops.some((s) => s.id !== undefined)) return;
     void this.refreshDepartures();
     this.departuresTimer = setInterval(() => void this.refreshDepartures(), DEPARTURES_MS);
   }
@@ -603,9 +604,35 @@ export class TrafficCard extends LitElement {
     if (this.isConnected && config === this.config) this.departures = departures;
   }
 
+  private stopStates: unknown[] = [];
+
+  /** Zeichnet neu, sobald sich ein Abfahrts-Sensor ändert. */
+  private watchStopEntities(): void {
+    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
+    const current = (this.config?.stops ?? []).map((s) => (s.entity === undefined ? undefined : states?.[s.entity]));
+    if (current.length !== this.stopStates.length || current.some((state, i) => state !== this.stopStates[i])) {
+      this.stopStates = current;
+      this.requestUpdate();
+    }
+  }
+
+  /** Haltestellen mit Sensor lesen ihre Abfahrten aus Home Assistant, die übrigen aus dem eigenen Abruf. */
+  private stopDepartures(now: number): StopDepartures[] | undefined {
+    const stops = this.config?.stops.slice(0, MAX_STOPS) ?? [];
+    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
+    if (stops.some((s) => s.entity === undefined) && this.departures === undefined) return undefined;
+    return stops.map((stop, index) => {
+      if (stop.entity === undefined) return this.departures?.[index] ?? { name: stop.name, items: null };
+      const entity = states?.[stop.entity];
+      const usable = entity !== undefined && entity.state !== 'unavailable' && entity.state !== 'unknown';
+      if (entity === undefined) return { name: stop.name, items: null, hint: 'Sensor fehlt, siehe README' };
+      return { name: stop.name, items: usable ? parseDepartures(entity.attributes, now) : null };
+    });
+  }
+
   private renderDepartures() {
-    const stops = this.departures;
     const now = Date.now();
+    const stops = this.stopDepartures(now);
     const body = stops === undefined
       ? html`<div class="fnone">lädt</div>`
       : html`<div class="stops">
@@ -614,7 +641,7 @@ export class TrafficCard extends LitElement {
             return html`<div class="stop">
               <div class="sname">${stop.name}</div>
               ${items === undefined
-                ? html`<div class="fnone">nicht erreichbar</div>`
+                ? html`<div class="fnone">${stop.hint ?? 'nicht erreichbar'}</div>`
                 : items.length === 0
                   ? html`<div class="fnone">keine Abfahrten</div>`
                   : items.map((d) => {
@@ -800,9 +827,10 @@ export class TrafficCard extends LitElement {
   private renderSide(name: 'left' | 'right', ids: string[], expandable: boolean) {
     const shown = this.shown(ids);
     const expandedIndex = expandable && this.expandedId !== null ? shown.indexOf(this.expandedId) : -1;
-    const empty = Array.from({ length: TILES_PER_SIDE - shown.length });
+    const grid = sideGrid(shown.length);
+    const empty = Array.from({ length: grid.cols * grid.rows - shown.length });
     return html`
-      <div class="side ${name}">
+      <div class="side ${name}" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
         ${shown.map((id, index) => {
           const source = this.sources?.get(id);
           return html`<div class="slot">

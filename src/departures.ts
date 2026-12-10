@@ -4,8 +4,10 @@ import type { FetchFn } from './info';
 
 export interface StopConfig {
   name: string;
-  /** Kennung der Haltestelle, z. B. de:05314:65343. */
-  id: string;
+  /** Kennung der Haltestelle für den direkten Abruf, z. B. de:05314:65343. */
+  id?: string;
+  /** Sensor in Home Assistant, dessen Attribut stopEvents die Abfahrten enthält; hat Vorrang vor id. */
+  entity?: string;
 }
 export interface Departure {
   line: string;
@@ -19,6 +21,8 @@ export interface StopDepartures {
   name: string;
   /** null, wenn die Haltestelle nicht abgefragt werden konnte. */
   items: Departure[] | null;
+  /** Hinweis statt „nicht erreichbar“, z. B. wenn der Sensor in Home Assistant fehlt. */
+  hint?: string;
 }
 
 const EFA_URL = 'https://openservice-test.vrr.de/static03/XML_DM_REQUEST';
@@ -56,6 +60,7 @@ export function parseDepartures(raw: unknown, nowMs: number): Departure[] {
 export async function loadDepartures(fetchFn: FetchFn, stops: StopConfig[], nowMs: number): Promise<StopDepartures[]> {
   return Promise.all(
     stops.map(async (stop) => {
+      if (stop.id === undefined) return { name: stop.name, items: null };
       const url = `${EFA_URL}?outputFormat=rapidJSON&type_dm=stop&name_dm=${encodeURIComponent(stop.id)}&mode=direct&useRealtime=1&limit=8&depType=stopEvents`;
       try {
         const response = await fetchFn(url);

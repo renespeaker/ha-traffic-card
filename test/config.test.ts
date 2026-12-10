@@ -1,5 +1,5 @@
 import { builtinCatalog, DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_STOPS, DEFAULT_TOGGLES } from '../src/builtin';
-import { fitScale, parseConfig } from '../src/config';
+import { fitScale, parseConfig, sideGrid } from '../src/config';
 
 describe('parseConfig', () => {
   it('kommt ohne Angaben aus und nimmt dann den mitgelieferten Katalog mit Standardaufteilung', () => {
@@ -107,6 +107,7 @@ describe('Haltestellen', () => {
 
   it('liest eigene Haltestellen mit Name und Kennung und lehnt unvollständige ab', () => {
     expect(parseConfig({ stops: [{ name: 'X', id: 'de:1:2' }] }).stops).toEqual([{ name: 'X', id: 'de:1:2' }]);
+    expect(parseConfig({ stops: [{ name: 'X', entity: 'sensor.x' }] }).stops).toEqual([{ name: 'X', entity: 'sensor.x' }]);
     expect(() => parseConfig({ stops: [{ name: 'X' }] })).toThrow(/stops/);
     expect(() => parseConfig({ stops: 'x' })).toThrow(/stops/);
   });
@@ -120,6 +121,17 @@ describe('Verknüpfungen', () => {
   it('lehnt unbrauchbare Zeiten ab', () => {
     expect(() => parseConfig({ link_close_s: 0 })).toThrow(/link_close_s/);
     expect(() => parseConfig({ link_close_s: 'x' })).toThrow(/link_close_s/);
+  });
+});
+
+describe('sideGrid', () => {
+  it('nimmt bis vier Kacheln eine Spalte, darüber zwei', () => {
+    expect(sideGrid(0)).toEqual({ cols: 1, rows: 3 });
+    expect(sideGrid(2)).toEqual({ cols: 1, rows: 3 });
+    expect(sideGrid(4)).toEqual({ cols: 1, rows: 4 });
+    expect(sideGrid(5)).toEqual({ cols: 2, rows: 3 });
+    expect(sideGrid(6)).toEqual({ cols: 2, rows: 3 });
+    expect(sideGrid(8)).toEqual({ cols: 2, rows: 4 });
   });
 });
 

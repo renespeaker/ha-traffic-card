@@ -43,12 +43,15 @@ describe('traffic-card', () => {
     vi.useRealTimers();
   });
 
-  it('zeigt links acht Plätze, belegt mit den genannten Quellen und sonst leer', async () => {
-    const el = await mount({ left: ['a', 'b'] });
-    expect(side(el, 'left').querySelectorAll('.slot')).toHaveLength(8);
+  it('zeigt wenige Kacheln groß in einer Spalte und füllt nur die angefangene Aufteilung mit leeren Plätzen', async () => {
+    const el = await mount({ left: ['a', 'b'], right: ['a', 'b', 'c', 'd', 'a'] });
+    expect(side(el, 'left').getAttribute('style')).toContain('--cols: 1');
+    expect(side(el, 'left').querySelectorAll('.slot')).toHaveLength(3);
     expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(['a', 'b']);
-    expect(side(el, 'left').querySelectorAll('.slot.empty')).toHaveLength(6);
-    expect(side(el, 'right').querySelectorAll('.slot.empty')).toHaveLength(8);
+    expect(side(el, 'left').querySelectorAll('.slot.empty')).toHaveLength(1);
+    expect(side(el, 'right').getAttribute('style')).toContain('--cols: 2');
+    expect(side(el, 'right').getAttribute('style')).toContain('--rows: 3');
+    expect(side(el, 'right').querySelectorAll('.slot.empty')).toHaveLength(1);
   });
 
   it('zeigt je Seite höchstens acht Kacheln', async () => {
@@ -375,6 +378,21 @@ describe('traffic-card', () => {
       fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
       const el = await mount({ info: true, roads: ['A565'], stops: [] });
       expect(el.shadowRoot!.querySelector('.field.abfahrten')).toBeNull();
+    });
+
+    it('liest Abfahrten aus einem Sensor von Home Assistant, wenn die Haltestelle einen nennt, ohne selbst abzurufen', async () => {
+      vi.setSystemTime(Date.parse('2026-12-07T21:50:00Z'));
+      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
+      const el = await mount({ info: true, roads: ['A565'], stops: [{ name: 'Nonnenpfad', entity: 'sensor.abfahrten_nonnenpfad' }] });
+      const field = () => el.shadowRoot!.querySelector('.field.abfahrten')!.textContent!.replace(/\s+/g, ' ');
+      expect(field()).toContain('Sensor fehlt');
+      el.hass = { states: { 'sensor.abfahrten_nonnenpfad': { state: '1', attributes: { stopEvents: [
+        { realtimeStatus: ['MONITORED'], departureTimePlanned: '2026-12-07T21:55:00Z', transportation: { number: '603', destination: { name: 'Bonn Röttgen Schleife' } } },
+      ] } } } };
+      await el.updateComplete;
+      expect(field()).toContain('603');
+      expect(field()).toContain('5 min');
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('XML_DM_REQUEST'))).toBe(false);
     });
 
     it('ruft ohne Infoband nichts ab und zeigt es nicht', async () => {

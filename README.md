@@ -36,7 +36,7 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-live, kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
+left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
   - name: Köln
@@ -45,7 +45,7 @@ map: [verkehr-nrw-bonn, verkehr-nrw-koeln-bonn]   # Antippen wechselt die Karte;
 # catalog_url: /local/traffic-card/catalog.json   # nur für einen eigenen Katalog
 ```
 
-`left` und `right` nennen Kennungen aus dem Katalog, je Seite werden höchstens acht gezeigt. Die Karte ist für 1280 × 1024 entworfen und verkleinert sich bei anderen Bildschirmen als Ganzes.
+`left` und `right` nennen Kennungen aus dem Katalog, je Seite werden höchstens acht gezeigt. Bis vier Kacheln stehen groß in einer Spalte, ab fünf in zwei Spalten. Die Karte ist für 1280 × 1024 entworfen und verkleinert sich bei anderen Bildschirmen als Ganzes.
 
 Ohne HACS: `dist/ha-traffic-card.js` nach `/config/www/traffic-card/` kopieren und `/local/traffic-card/ha-traffic-card.js` als JavaScript-Modul unter Einstellungen → Dashboards → Ressourcen eintragen.
 
@@ -110,10 +110,41 @@ location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
 nina: '053140000000'   # Regionalschlüssel für NINA (Bonn), false schaltet NINA ab
 link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
 stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
-  - { name: Nonnenpfad, id: 'de:05314:65343' }
-  - { name: Gerhardstr., id: 'de:05314:65355' }
-  - { name: Konrad-Adenauer-Platz, id: 'de:05314:65115' }
+  - { name: Nonnenpfad, entity: sensor.abfahrten_nonnenpfad }
+  - { name: Gerhardstr., entity: sensor.abfahrten_gerhardstr }
+  - { name: Konrad-Adenauer-Platz, entity: sensor.abfahrten_konrad_adenauer_platz }
 ```
+
+### Abfahrten einrichten
+
+Die Fahrplanauskunft lässt sich nicht direkt aus dem Browser abrufen. Home Assistant holt die Abfahrten deshalb selbst und stellt sie als Sensor bereit; die Karte liest das Attribut `stopEvents`. In `configuration.yaml` eintragen und Home Assistant neu starten:
+
+```yaml
+rest:
+  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65343&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
+    scan_interval: 60
+    sensor:
+      - name: Abfahrten Nonnenpfad
+        unique_id: abfahrten_nonnenpfad
+        value_template: "{{ value_json.stopEvents | count }}"
+        json_attributes: [stopEvents]
+  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65355&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
+    scan_interval: 60
+    sensor:
+      - name: Abfahrten Gerhardstr
+        unique_id: abfahrten_gerhardstr
+        value_template: "{{ value_json.stopEvents | count }}"
+        json_attributes: [stopEvents]
+  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65115&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
+    scan_interval: 60
+    sensor:
+      - name: Abfahrten Konrad Adenauer Platz
+        unique_id: abfahrten_konrad_adenauer_platz
+        value_template: "{{ value_json.stopEvents | count }}"
+        json_attributes: [stopEvents]
+```
+
+Eine Haltestelle mit `id:` statt `entity:` ruft die Karte selbst ab; das klappt nur, wenn der Browser den Zugriff zulässt.
 
 ## 5. Katalogformat
 

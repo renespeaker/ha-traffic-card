@@ -100,12 +100,13 @@ function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
 
 function stopList(raw: unknown, builtin: boolean): StopConfig[] {
   if (raw === undefined) return builtin ? DEFAULT_STOPS.map((s) => ({ ...s })) : [];
-  const hint = 'traffic-card: stops muss eine Liste von Haltestellen mit name und id sein';
+  const hint = 'traffic-card: stops muss eine Liste von Haltestellen mit name und id oder entity sein';
   if (!Array.isArray(raw)) throw new Error(hint);
   return raw.map((entry) => {
     const s = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
-    if (typeof s.name !== 'string' || typeof s.id !== 'string' || s.id.trim() === '') throw new Error(hint);
-    return { name: s.name, id: s.id };
+    const filled = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+    if (typeof s.name !== 'string' || (!filled(s.id) && !filled(s.entity))) throw new Error(hint);
+    return filled(s.entity) ? { name: s.name, entity: s.entity } : { name: s.name, id: s.id as string };
   });
 }
 
@@ -180,6 +181,12 @@ export function parseConfig(raw: unknown): CardConfig {
     nina: ninaOf(c.nina),
     link_close_s: linkCloseOf(c.link_close_s),
   };
+}
+
+/** Aufteilung einer Seite: wenige Kacheln groß in einer Spalte, mehr als vier in zwei Spalten. */
+export function sideGrid(count: number): { cols: number; rows: number } {
+  if (count <= 4) return { cols: 1, rows: Math.max(count, 3) };
+  return { cols: 2, rows: count <= 6 ? 3 : 4 };
 }
 
 /** Maßstab, mit dem die Entwurfsgröße ganz in den Behälter passt. */
