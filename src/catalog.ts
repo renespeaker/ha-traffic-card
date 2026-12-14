@@ -16,6 +16,8 @@ export interface Source {
   license?: string;
   attribution?: string;
   notes?: string;
+  /** Eingebettete Seite, die bedient werden muss (z. B. ein Player mit Startknopf): Antippen geht an die Seite. */
+  interactive?: boolean;
 }
 
 export interface Catalog {
@@ -74,6 +76,7 @@ function parseSource(entry: unknown, index: number): Source | string {
     const value = entry[field];
     if (typeof value === 'string' && value.trim() !== '') source[field] = value;
   }
+  if (entry.interactive === true) source.interactive = true;
   return source;
 }
 

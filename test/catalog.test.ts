@@ -10,6 +10,12 @@ const valid = {
   interval_s: 60,
 };
 
+it('liest das Merkmal interactive nur als Wahrheitswert', () => {
+  const base = { id: 'e', name: 'E', group: 'G', kind: 'embed', url: 'https://example.org/', access: 'embed_only' };
+  expect(parseCatalog({ version: 1, sources: [{ ...base, interactive: true }] }).catalog.sources[0].interactive).toBe(true);
+  expect(parseCatalog({ version: 1, sources: [{ ...base, interactive: 'ja' }] }).catalog.sources[0].interactive).toBeUndefined();
+});
+
 it('kennt die Quellenart link', () => {
   const r = parseCatalog({ version: 1, sources: [{ id: 'l', name: 'L', group: 'G', kind: 'link', url: 'https://example.org/', access: 'direct' }] });
   expect(r.errors).toEqual([]);

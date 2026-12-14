@@ -102,6 +102,20 @@ export class TcTile extends LitElement {
       color: #ff6b6b;
       font-weight: 600;
     }
+    button.zoom {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+    }
     .hit {
       position: absolute;
       inset: 0;
@@ -298,7 +312,9 @@ export class TcTile extends LitElement {
         <span class="name">${src.name}</span>
         ${src.kind === 'hls' ? html`<span class="live">LIVE</span>` : html`<span>${intervalLabel(src.interval_s)}</span>`}
       </div>
-      <div class="hit" @click=${src.kind === 'link' && !blocked ? this.openLink : this.toggle}></div>
+      ${src.interactive && src.kind === 'embed' && !blocked
+        ? html`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>`
+        : html`<div class="hit" @click=${src.kind === 'link' && !blocked ? this.openLink : this.toggle}></div>`}
     `;
   }
 }

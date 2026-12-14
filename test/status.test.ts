@@ -1,38 +1,32 @@
 import { leaveBy, overallStatus } from '../src/status';
 
 describe('overallStatus', () => {
-  const quiet = { routes: [], notices: [], alerts: [] };
+  const quiet = { routes: [], notices: [] };
 
   it('meldet ohne Auffälligkeiten eine ruhige Lage', () => {
     expect(overallStatus(quiet)).toEqual({ level: 'ok', label: 'Lage ruhig', reasons: [] });
     expect(overallStatus({ ...quiet, routes: [{ name: 'R', level: 'normal', label: 'wie üblich' }, { name: 'S', level: 'good', label: '−5 min' }] }).level).toBe('ok');
   });
 
-  it('wird gelb bei erhöhter Fahrzeit, einer Autobahnwarnung oder einer mittleren Warnung', () => {
+  it('wird gelb bei erhöhter Fahrzeit oder einer Autobahnwarnung', () => {
     expect(overallStatus({ ...quiet, routes: [{ name: 'Beuel → Köln', level: 'warn', label: '+8 min' }] })).toEqual({
       level: 'warn', label: 'Lage angespannt', reasons: ['Beuel → Köln +8 min'],
     });
     expect(overallStatus({ ...quiet, notices: [{ road: 'A59', kind: 'warning', title: 'A59 | Köln - Bonn', detail: 'Stau' }] }).level).toBe('warn');
-    expect(overallStatus({ ...quiet, alerts: [{ event: 'GLÄTTE', headline: '', severity: 'moderate', expires: '' }] }).reasons).toEqual(['GLÄTTE']);
   });
 
-  it('wird rot bei stark erhöhter Fahrzeit oder einer schweren Warnung und nennt das Schwerste zuerst', () => {
+  it('wird rot bei stark erhöhter Fahrzeit und nennt das Schwerste zuerst', () => {
     const status = overallStatus({
       routes: [{ name: 'A', level: 'warn', label: '+4 min' }, { name: 'B', level: 'bad', label: '+18 min' }],
-      notices: [],
-      alerts: [{ event: 'ORKAN', headline: '', severity: 'extreme', expires: '' }],
+      notices: [{ road: 'A59', kind: 'warning', title: 'A59 | Stau', detail: '' }],
     });
     expect(status.level).toBe('bad');
     expect(status.label).toBe('Lage kritisch');
-    expect(status.reasons).toEqual(['B +18 min', 'ORKAN', 'A +4 min']);
+    expect(status.reasons).toEqual(['B +18 min', 'A +4 min', 'A59 | Stau']);
   });
 
-  it('lässt Sperrungen und leichte Warnungen die Lage nicht verschlechtern', () => {
-    expect(overallStatus({
-      routes: [],
-      notices: [{ road: 'A565', kind: 'closure', title: 'A565 | Bonn-Nord', detail: '' }],
-      alerts: [{ event: 'FROST', headline: '', severity: 'minor', expires: '' }],
-    }).level).toBe('ok');
+  it('lässt dauerhafte Sperrungen die Lage nicht verschlechtern', () => {
+    expect(overallStatus({ routes: [], notices: [{ road: 'A565', kind: 'closure', title: 'A565 | Bonn-Nord', detail: '' }] }).level).toBe('ok');
   });
 });
 

@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 
-Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten steht ein Infoband mit Autobahnmeldungen, Rheinpegel Bonn, Wetter und Wetterwarnungen. Die Karte gibt es hell und dunkel.
+Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten steht ein Band mit den Meldungen der Autobahnen. Die Karte gibt es hell und dunkel.
 
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
@@ -36,7 +36,7 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
+left: [kennedybruecke-live, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
   - name: Köln
@@ -85,68 +85,21 @@ Vergleich mit dem Üblichen: Die Karte liest aus dem Verlauf von Home Assistant 
 
 Abfahrtsempfehlung: Mit `arrive: '08:00'` an einer Strecke zeigt die Karte die späteste Abfahrt („los bis 07:22“), in den letzten zehn Minuten in Orange, danach „zu spät für 08:00“.
 
-Gesamtlage: In der Kopfzeile steht „Lage ruhig“, „angespannt“ oder „kritisch“ mit dem Auslöser. Gelb machen erhöhte Fahrzeiten, Autobahnwarnungen und mittlere Warnungen, Rot stark erhöhte Fahrzeiten und schwere Warnungen. Dauerhafte Sperrungen und leichte Warnungen zählen nicht.
+Gesamtlage: In der Kopfzeile steht „Lage ruhig“, „angespannt“ oder „kritisch“ mit dem Auslöser. Gelb machen erhöhte Fahrzeiten und Autobahnwarnungen, Rot stark erhöhte Fahrzeiten. Dauerhafte Sperrungen zählen nicht.
 
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 
-## 4. Infoband und Erscheinungsbild
+## 4. Meldungen und Erscheinungsbild
 
-Das Infoband holt seine Werte alle fünf Minuten direkt aus offenen Quellen, ohne Schlüssel:
-
-| Feld | Quelle |
-|---|---|
-| Meldungen Autobahn | Autobahn GmbH (`verkehr.autobahn.de`): laufende Warnungen und Sperrungen der Fahrbahn |
-| Abfahrten | offene Fahrplanauskunft (EFA) des VRR, mit Echtzeit; jede Minute neu |
-| Pegel Bonn | PEGELONLINE der Wasserstraßen- und Schifffahrtsverwaltung |
-| Wetter, Wetterwarnungen | Deutscher Wetterdienst über Bright Sky |
-| Warnungen (NINA) | Warnmeldungen des Bundes für Bonn von `warnung.bund.de`, im selben Feld wie die Wetterwarnungen |
-
-Fällt eine Quelle aus, steht nur in ihrem Feld „nicht erreichbar“.
+Unten steht ein Band mit den Meldungen der Autobahn GmbH (`verkehr.autobahn.de`): laufende Warnungen und Sperrungen der Fahrbahn, alle fünf Minuten neu, ohne Schlüssel. Antwortet die Quelle nicht, steht dort „nicht erreichbar“.
 
 ```yaml
 type: custom:traffic-card
 theme: auto            # auto folgt Home Assistant, sonst light oder dark
-info: true             # false blendet das Infoband aus und ruft nichts ab
+info: true             # false blendet das Meldungsband aus und ruft nichts ab
 roads: [A59, A565, A562, A555]
-location: { lat: 50.74, lon: 7.13 }   # Ort für Wetter und Warnungen
-nina: '053140000000'   # Regionalschlüssel für NINA (Bonn), false schaltet NINA ab
 link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
-stops:                 # höchstens drei Haltestellen; [] blendet das Feld aus
-  - { name: Nonnenpfad, entity: sensor.abfahrten_nonnenpfad }
-  - { name: Gerhardstr., entity: sensor.abfahrten_gerhardstr }
-  - { name: Konrad-Adenauer-Platz, entity: sensor.abfahrten_konrad_adenauer_platz }
 ```
-
-### Abfahrten einrichten
-
-Die Fahrplanauskunft lässt sich nicht direkt aus dem Browser abrufen. Home Assistant holt die Abfahrten deshalb selbst und stellt sie als Sensor bereit; die Karte liest das Attribut `stopEvents`. In `configuration.yaml` eintragen und Home Assistant neu starten:
-
-```yaml
-rest:
-  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65343&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
-    scan_interval: 60
-    sensor:
-      - name: Abfahrten Nonnenpfad
-        unique_id: abfahrten_nonnenpfad
-        value_template: "{{ value_json.stopEvents | count }}"
-        json_attributes: [stopEvents]
-  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65355&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
-    scan_interval: 60
-    sensor:
-      - name: Abfahrten Gerhardstr
-        unique_id: abfahrten_gerhardstr
-        value_template: "{{ value_json.stopEvents | count }}"
-        json_attributes: [stopEvents]
-  - resource: "https://openservice-test.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&name_dm=de:05314:65115&mode=direct&useRealtime=1&limit=6&depType=stopEvents"
-    scan_interval: 60
-    sensor:
-      - name: Abfahrten Konrad Adenauer Platz
-        unique_id: abfahrten_konrad_adenauer_platz
-        value_template: "{{ value_json.stopEvents | count }}"
-        json_attributes: [stopEvents]
-```
-
-Eine Haltestelle mit `id:` statt `entity:` ruft die Karte selbst ab; das klappt nur, wenn der Browser den Zugriff zulässt.
 
 ## 5. Katalogformat
 
@@ -166,6 +119,7 @@ Eine Haltestelle mit `id:` statt `entity:` ruft die Karte selbst ab; das klappt 
 | `lat`, `lon`, `heading` | nein | Standort und Blickrichtung, für RegioRadar |
 | `operator`, `license`, `attribution` | nein | Betreiber, Lizenz, Text für die Quellenzeile |
 | `notes` | nein | Eigenheiten, z. B. Zeitstempel in UTC |
+| `interactive` | nein | `true` bei eingebetteten Seiten, die bedient werden müssen (Player mit Startknopf): Antippen geht an die Seite, vergrößert wird über den Knopf oben rechts |
 
 Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 

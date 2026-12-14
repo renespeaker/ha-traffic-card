@@ -82,7 +82,8 @@
       "access": "embed_only",
       "operator": "Livespotting",
       "attribution": "Livespotting",
-      "notes": "Videoplayer; ob er außerhalb der eigenen Seite läuft, zeigt der Probetest."
+      "notes": "Offizieller Player; startet nicht von selbst. Einmal auf den Startknopf tippen, dann läuft das Video bis zum Neuladen.",
+      "interactive": true
     },
     {
       "id": "kennedybruecke-bild",

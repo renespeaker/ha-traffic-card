@@ -1,4 +1,4 @@
-import type { Alert, Notice } from './info';
+import type { Notice } from './info';
 import type { UsualComparison } from './usual';
 
 export interface RouteStatus {
@@ -9,7 +9,6 @@ export interface RouteStatus {
 export interface StatusInput {
   routes: RouteStatus[];
   notices: Notice[];
-  alerts: Alert[];
 }
 export interface OverallStatus {
   level: 'ok' | 'warn' | 'bad';
@@ -27,18 +26,14 @@ const LABELS = { ok: 'Lage ruhig', warn: 'Lage angespannt', bad: 'Lage kritisch'
 const SOON_MIN = 10;
 
 /**
- * Gesamtlage aus Fahrzeiten, Autobahnwarnungen und amtlichen Warnungen.
- * Dauerhafte Sperrungen und leichte Warnungen zählen nicht, sonst stünde die Lage ständig auf Gelb.
+ * Gesamtlage aus Fahrzeiten und Autobahnwarnungen.
+ * Dauerhafte Sperrungen zählen nicht, sonst stünde die Lage ständig auf Gelb.
  */
 export function overallStatus(input: StatusInput): OverallStatus {
-  const bad = [
-    ...input.routes.filter((r) => r.level === 'bad').map((r) => `${r.name} ${r.label}`),
-    ...input.alerts.filter((a) => a.severity === 'severe' || a.severity === 'extreme').map((a) => a.event),
-  ];
+  const bad = input.routes.filter((r) => r.level === 'bad').map((r) => `${r.name} ${r.label}`);
   const warn = [
     ...input.routes.filter((r) => r.level === 'warn').map((r) => `${r.name} ${r.label}`),
     ...input.notices.filter((n) => n.kind === 'warning').map((n) => n.title),
-    ...input.alerts.filter((a) => a.severity === 'moderate').map((a) => a.event),
   ];
   const level = bad.length > 0 ? 'bad' : warn.length > 0 ? 'warn' : 'ok';
   return { level, label: LABELS[level], reasons: [...bad, ...warn] };

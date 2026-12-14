@@ -5,8 +5,7 @@ import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, sideGrid, type CardConfig, type RouteConfig } from './config';
-import { loadDepartures, parseDepartures, type StopDepartures } from './departures';
-import { INFO_ATTRIBUTION, loadInfo, type InfoData } from './info';
+import { INFO_ATTRIBUTION, loadNotices, type Notice } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
 import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
@@ -18,13 +17,7 @@ const EXPAND_MS = 30_000;
 const INFO_MS = 300_000;
 const USUAL_MS = 3_600_000;
 const USUAL_DAYS = 29;
-const DEPARTURES_MS = 60_000;
-const MAX_STOPS = 3;
-const MAX_DEPARTURES = 4;
-const MAX_NOTICES = 4;
-const MAX_ALERTS = 3;
-const PEGEL_STATE: Record<string, string> = { low: 'niedrig', normal: 'normal', high: 'hoch' };
-const de = (value: number): string => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const MAX_NOTICES = 6;
 const TOGGLE_KEY = 'traffic-card-toggle';
 
 function readStoredToggle(): string | null {
@@ -57,14 +50,12 @@ export class TrafficCard extends LitElement {
   @state() private clock = clockFormat.format(new Date());
   @state() private mapIndex = 0;
   /** undefined, solange der erste Abruf läuft. */
-  @state() private info?: InfoData;
+  @state() private notices?: Notice[] | null;
   private infoTimer?: ReturnType<typeof setInterval>;
-  @state() private departures?: StopDepartures[];
   /** Übliche Fahrzeit je Sensor für die laufende Stunde, aus dem Verlauf von Home Assistant. */
   @state() private usual = new Map<string, number>();
   private usualTimer?: ReturnType<typeof setInterval>;
   private usualState: 'idle' | 'loading' | 'done' = 'idle';
-  private departuresTimer?: ReturnType<typeof setInterval>;
   private infoRun = 0;
   @state() private activeToggle: string | null = readStoredToggle();
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
@@ -118,61 +109,12 @@ export class TrafficCard extends LitElement {
     }
     .info {
       display: grid;
-      grid-template-columns: 2.2fr 1fr 1.2fr 1.4fr;
-      gap: 10px;
       min-height: 0;
     }
-    .info.with-stops {
-      grid-template-columns: 1.7fr 2.9fr 0.8fr 1.1fr 0.9fr;
-    }
-    .stops {
+    .flines {
       display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-      gap: 12px;
-      min-height: 0;
-    }
-    .stop {
-      min-width: 0;
-    }
-    .sname {
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dep {
-      display: flex;
-      gap: 5px;
-      font-size: 12px;
-      line-height: 1.45;
-      white-space: nowrap;
-    }
-    .dline {
-      min-width: 26px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-    .ddest {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--tc-muted);
-    }
-    .dtime {
-      font-variant-numeric: tabular-nums;
-    }
-    .ddelay,
-    .dep.cancelled .dtime {
-      color: var(--tc-bad);
-    }
-    .dep.cancelled .ddest {
-      text-decoration: line-through;
-    }
-    .field.wetter .fsub {
-      white-space: normal;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
     }
     .field {
       display: flex;
@@ -189,12 +131,6 @@ export class TrafficCard extends LitElement {
       color: var(--tc-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-    }
-    .fvalue {
-      font-size: 26px;
-      line-height: 1.1;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
     }
     .fsub,
     .fline {
@@ -225,7 +161,7 @@ export class TrafficCard extends LitElement {
       padding: 14px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 26px 88px minmax(0, 1fr) 132px 12px;
+      grid-template-rows: 26px 88px minmax(0, 1fr) 96px 12px;
       gap: 10px;
       color: var(--tc-text);
       font: 13px/1.25 system-ui, sans-serif;
@@ -458,7 +394,6 @@ export class TrafficCard extends LitElement {
     this._hass = value;
     this.applyTheme();
     this.updateTravel();
-    this.watchStopEntities();
     if (this.usualState === 'idle' && this.isConnected) void this.loadUsual();
   }
   get hass(): unknown {
@@ -511,9 +446,8 @@ export class TrafficCard extends LitElement {
     clearTimeout(this.expandTimer);
     clearInterval(this.clockTimer);
     clearInterval(this.infoTimer);
-    clearInterval(this.departuresTimer);
     clearInterval(this.usualTimer);
-    this.infoTimer = this.departuresTimer = this.usualTimer = undefined;
+    this.infoTimer = this.usualTimer = undefined;
     this.usualState = 'idle';
     this.infoRun++;
     this.retryTimer = this.expandTimer = this.clockTimer = undefined;
@@ -590,131 +524,34 @@ export class TrafficCard extends LitElement {
 
   private startInfo(): void {
     clearInterval(this.infoTimer);
-    clearInterval(this.departuresTimer);
-    this.infoTimer = this.departuresTimer = undefined;
+    this.infoTimer = undefined;
     if (!this.config?.info) return;
     void this.refreshInfo();
     this.infoTimer = setInterval(() => void this.refreshInfo(), INFO_MS);
-    if (!this.config.stops.some((s) => s.id !== undefined)) return;
-    void this.refreshDepartures();
-    this.departuresTimer = setInterval(() => void this.refreshDepartures(), DEPARTURES_MS);
-  }
-
-  private async refreshDepartures(): Promise<void> {
-    const config = this.config;
-    if (!config) return;
-    const departures = await loadDepartures((url) => fetch(url, { cache: 'no-store' }), config.stops.slice(0, MAX_STOPS), Date.now());
-    if (this.isConnected && config === this.config) this.departures = departures;
-  }
-
-  private stopStates: unknown[] = [];
-
-  /** Zeichnet neu, sobald sich ein Abfahrts-Sensor ändert. */
-  private watchStopEntities(): void {
-    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
-    const current = (this.config?.stops ?? []).map((s) => (s.entity === undefined ? undefined : states?.[s.entity]));
-    if (current.length !== this.stopStates.length || current.some((state, i) => state !== this.stopStates[i])) {
-      this.stopStates = current;
-      this.requestUpdate();
-    }
-  }
-
-  /** Haltestellen mit Sensor lesen ihre Abfahrten aus Home Assistant, die übrigen aus dem eigenen Abruf. */
-  private stopDepartures(now: number): StopDepartures[] | undefined {
-    const stops = this.config?.stops.slice(0, MAX_STOPS) ?? [];
-    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
-    if (stops.some((s) => s.entity === undefined) && this.departures === undefined) return undefined;
-    return stops.map((stop, index) => {
-      if (stop.entity === undefined) return this.departures?.[index] ?? { name: stop.name, items: null };
-      const entity = states?.[stop.entity];
-      const usable = entity !== undefined && entity.state !== 'unavailable' && entity.state !== 'unknown';
-      if (entity === undefined) return { name: stop.name, items: null, hint: 'Sensor fehlt, siehe README' };
-      return { name: stop.name, items: usable ? parseDepartures(entity.attributes, now) : null };
-    });
-  }
-
-  private renderDepartures() {
-    const now = Date.now();
-    const stops = this.stopDepartures(now);
-    const body = stops === undefined
-      ? html`<div class="fnone">lädt</div>`
-      : html`<div class="stops">
-          ${stops.map((stop) => {
-            const items = stop.items?.filter((d) => d.timeMs >= now - 30_000).slice(0, MAX_DEPARTURES);
-            return html`<div class="stop">
-              <div class="sname">${stop.name}</div>
-              ${items === undefined
-                ? html`<div class="fnone">${stop.hint ?? 'nicht erreichbar'}</div>`
-                : items.length === 0
-                  ? html`<div class="fnone">keine Abfahrten</div>`
-                  : items.map((d) => {
-                      const minutes = Math.max(0, Math.round((d.timeMs - now) / 60_000));
-                      return html`<div class="dep ${d.cancelled ? 'cancelled' : ''}">
-                        <span class="dline">${d.line}</span>
-                        <span class="ddest">${d.destination}</span>
-                        <span class="dtime">${d.cancelled ? 'fällt aus' : minutes === 0 ? 'sofort' : `${minutes} min`}</span>
-                        ${d.delayMin > 0 && !d.cancelled ? html`<span class="ddelay">+${d.delayMin}</span>` : nothing}
-                      </div>`;
-                    })}
-            </div>`;
-          })}
-        </div>`;
-    return html`<div class="field abfahrten"><div class="flabel">Abfahrten</div>${body}</div>`;
   }
 
   private async refreshInfo(): Promise<void> {
     const config = this.config;
     if (!config) return;
     const run = ++this.infoRun;
-    const info = await loadInfo((url) => fetch(url, { cache: 'no-store' }), { ...config.location, roads: config.roads, ars: config.nina || undefined });
-    if (run === this.infoRun) this.info = info;
-  }
-
-  private renderField(name: string, label: string, part: unknown, body: () => unknown) {
-    const content = this.info === undefined ? html`<div class="fnone">lädt</div>` : part === null ? html`<div class="fnone">nicht erreichbar</div>` : body();
-    return html`<div class="field ${name}"><div class="flabel">${label}</div>${content}</div>`;
+    const notices = await loadNotices((url) => fetch(url, { cache: 'no-store' }), config.roads);
+    if (run === this.infoRun) this.notices = notices;
   }
 
   private renderInfo() {
-    const info = this.info;
-    const hasStops = (this.config?.stops.length ?? 0) > 0;
-    return html`
-      <div class="info ${hasStops ? 'with-stops' : ''}">
-        ${this.renderField('meldungen', 'Meldungen Autobahn', info?.notices, () => {
-          const notices = info?.notices ?? [];
-          if (notices.length === 0) return html`<div class="fnone">keine Meldungen</div>`;
-          const more = notices.length - MAX_NOTICES;
-          return html`
-            ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
-            ${more > 0 ? html`<div class="fsub">+${more} weitere</div>` : nothing}
-          `;
-        })}
-        ${hasStops ? this.renderDepartures() : nothing}
-        ${this.renderField('rhein', 'Pegel Bonn', info?.pegel, () => html`
-          <div class="fvalue">${info?.pegel?.cm} cm</div>
-          <div class="fsub">${PEGEL_STATE[info?.pegel?.state ?? ''] ?? ''}</div>
-        `)}
-        ${this.renderField('wetter', 'Wetter', info?.weather, () => {
-          const w = info?.weather;
-          if (!w) return nothing;
-          const sight = w.visibility_m === null ? '' : w.visibility_m >= 1000 ? `Sicht ${Math.round(w.visibility_m / 1000)} km` : `Sicht ${Math.round(w.visibility_m)} m`;
-          return html`
-            <div class="fvalue">${de(w.temperature)} °C</div>
-            <div class="fsub">${[w.label, `Wind ${w.wind_kmh} km/h`, sight].filter((t) => t !== '').join(' · ')}</div>
-          `;
-        })}
-        ${this.renderField('warnungen', 'Warnungen', info && info.alerts === null && info.nina === null ? null : info, () => {
-          const alerts = [...(info?.nina ?? []), ...(info?.alerts ?? [])];
-          const down = [info?.nina === null ? 'NINA' : '', info?.alerts === null ? 'DWD' : ''].filter((t) => t !== '');
-          return html`
-            ${alerts.length === 0 && down.length === 0 ? html`<div class="fnone">keine Warnungen</div>` : nothing}
-            ${alerts.slice(0, MAX_ALERTS).map((a) => html`<div class="fline ${a.severity === 'minor' ? '' : 'warning'}" title=${a.headline}>${a.event}</div>`)}
-            ${alerts.length > MAX_ALERTS ? html`<div class="fsub">+${alerts.length - MAX_ALERTS} weitere</div>` : nothing}
-            ${down.map((name) => html`<div class="fnone">${name} nicht erreichbar</div>`)}
-          `;
-        })}
-      </div>
-    `;
+    const notices = this.notices;
+    const body =
+      notices === undefined
+        ? html`<div class="fnone">lädt</div>`
+        : notices === null
+          ? html`<div class="fnone">nicht erreichbar</div>`
+          : notices.length === 0
+            ? html`<div class="fnone">keine Meldungen</div>`
+            : html`<div class="flines">
+                ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
+              </div>
+              ${notices.length > MAX_NOTICES ? html`<div class="fsub">+${notices.length - MAX_NOTICES} weitere</div>` : nothing}`;
+    return html`<div class="info"><div class="field meldungen"><div class="flabel">Meldungen Autobahn</div>${body}</div></div>`;
   }
 
   private updateTravel(): void {
@@ -766,8 +603,7 @@ export class TrafficCard extends LitElement {
     });
     const status = overallStatus({
       routes,
-      notices: this.info?.notices ?? [],
-      alerts: [...(this.info?.nina ?? []), ...(this.info?.alerts ?? [])],
+      notices: this.notices ?? [],
     });
     const reasons = status.reasons.slice(0, 2).join(' · ');
     return html`<span class="status ${status.level}"><span class="dot"></span>${status.label}${reasons ? html`<span class="sreason"> · ${reasons}</span>` : nothing}</span>`;

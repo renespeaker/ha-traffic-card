@@ -132,6 +132,15 @@ describe('tc-tile', () => {
     expect(q(el, 'iframe')!.getAttribute('allow')).toBe('autoplay; fullscreen');
   });
 
+  it('lässt bei einer bedienbaren Einbettung das Antippen zum Player durch und vergrößert über einen eigenen Knopf', async () => {
+    const el = await mount({ source: embed({ interactive: true }) });
+    expect(q(el, '.hit')).toBeNull();
+    const seen: string[] = [];
+    document.body.addEventListener('tc-toggle', (e) => seen.push((e as CustomEvent<{ id: string }>).detail.id));
+    q<HTMLElement>(el, 'button.zoom')!.click();
+    expect(seen).toEqual(['a']);
+  });
+
   it('lädt eine eingebettete Seite mit Takt verdeckt neu und tauscht erst nach dem Laden', async () => {
     const el = await mount({ source: embed({ interval_s: 20 }) });
     const first = frames(el)[0];

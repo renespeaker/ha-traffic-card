@@ -1,5 +1,4 @@
-import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_STOPS, DEFAULT_TOGGLES } from './builtin';
-import type { StopConfig } from './departures';
+import { DEFAULT_LEFT, DEFAULT_MAPS, DEFAULT_RIGHT, DEFAULT_TOGGLES } from './builtin';
 
 export interface ToggleConfig {
   name: string;
@@ -30,26 +29,16 @@ export interface CardConfig {
   toggles: ToggleConfig[];
   /** auto folgt dem Hell-/Dunkelmodus von Home Assistant. */
   theme: 'auto' | 'light' | 'dark';
-  /** Infoband mit Meldungen, Rheinpegel, Wetter und Warnungen. */
+  /** Band mit den Meldungen der Autobahnen. */
   info: boolean;
   /** Autobahnen, deren Meldungen gezeigt werden. */
   roads: string[];
-  /** Ort für Wetter und Warnungen. */
-  location: { lat: number; lon: number };
-  /** Haltestellen für das Feld „Abfahrten“, höchstens drei werden gezeigt. */
-  stops: StopConfig[];
-  /** Amtlicher Regionalschlüssel für NINA-Warnungen (zwölf Stellen), leer schaltet sie ab. */
-  nina: string;
   /** Sekunden, nach denen ein über eine Verknüpfungs-Kachel geöffneter Tab von selbst schließt. */
   link_close_s: number;
 }
 
-/** Kreisfreie Stadt Bonn. */
-const DEFAULT_NINA = '053140000000';
-
 const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555'];
-/** Bonn-Beuel, auf zwei Stellen gerundet. */
-const DEFAULT_LOCATION = { lat: 50.74, lon: 7.13 };
+
 
 export const MAX_ROUTES = 6;
 
@@ -98,31 +87,12 @@ function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
   });
 }
 
-function stopList(raw: unknown, builtin: boolean): StopConfig[] {
-  if (raw === undefined) return builtin ? DEFAULT_STOPS.map((s) => ({ ...s })) : [];
-  const hint = 'traffic-card: stops muss eine Liste von Haltestellen mit name und id oder entity sein';
-  if (!Array.isArray(raw)) throw new Error(hint);
-  return raw.map((entry) => {
-    const s = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
-    const filled = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
-    if (typeof s.name !== 'string' || (!filled(s.id) && !filled(s.entity))) throw new Error(hint);
-    return filled(s.entity) ? { name: s.name, entity: s.entity } : { name: s.name, id: s.id as string };
-  });
-}
-
 function linkCloseOf(raw: unknown): number {
   if (raw === undefined) return 45;
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 5 || raw > 3600) {
     throw new Error('traffic-card: link_close_s muss eine Zahl zwischen 5 und 3600 sein');
   }
   return raw;
-}
-
-function ninaOf(raw: unknown): string {
-  if (raw === undefined) return DEFAULT_NINA;
-  if (raw === false || raw === '') return '';
-  if (typeof raw === 'string' && /^\d{12}$/.test(raw)) return raw;
-  throw new Error('traffic-card: nina muss ein Regionalschlüssel mit zwölf Ziffern sein oder false');
 }
 
 function themeOf(raw: unknown): CardConfig['theme'] {
@@ -137,15 +107,6 @@ function roadList(raw: unknown): string[] {
     throw new Error('traffic-card: roads muss eine Liste von Autobahnen sein, z. B. [A59, A565]');
   }
   return raw;
-}
-
-function locationOf(raw: unknown): { lat: number; lon: number } {
-  if (raw === undefined) return { ...DEFAULT_LOCATION };
-  const l = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  if (typeof l.lat !== 'number' || typeof l.lon !== 'number' || Math.abs(l.lat) > 90 || Math.abs(l.lon) > 180) {
-    throw new Error('traffic-card: location braucht lat und lon als Zahlen');
-  }
-  return { lat: l.lat, lon: l.lon };
 }
 
 function mapList(raw: unknown, builtin: boolean): string[] {
@@ -176,9 +137,6 @@ export function parseConfig(raw: unknown): CardConfig {
     theme: themeOf(c.theme),
     info: c.info !== false,
     roads: roadList(c.roads),
-    location: locationOf(c.location),
-    stops: stopList(c.stops, c.catalog_url === undefined),
-    nina: ninaOf(c.nina),
     link_close_s: linkCloseOf(c.link_close_s),
   };
 }

@@ -20,7 +20,7 @@ async function settle(el: TrafficCard): Promise<void> {
 
 async function mount(config: Record<string, unknown>): Promise<TrafficCard> {
   const el = document.createElement('traffic-card') as TrafficCard;
-  el.setConfig({ catalog_url: '/local/catalog.json', info: false, stops: [], ...config });
+  el.setConfig({ catalog_url: '/local/catalog.json', info: false, ...config });
   document.body.appendChild(el);
   await settle(el);
   return el;
@@ -195,7 +195,7 @@ describe('traffic-card', () => {
     it('holt das Übliche auch, wenn Home Assistant seine Daten schon vor dem Einhängen übergibt', async () => {
       const callWS = vi.fn(async (_message: unknown) => ({}));
       const el = document.createElement('traffic-card') as TrafficCard;
-      el.setConfig({ catalog_url: '/local/catalog.json', info: false, stops: [], routes: [{ name: 'R', entities: ['sensor.a'] }] });
+      el.setConfig({ catalog_url: '/local/catalog.json', info: false, routes: [{ name: 'R', entities: ['sensor.a'] }] });
       el.hass = { states: {}, callWS };
       document.body.appendChild(el);
       await settle(el);
@@ -316,104 +316,48 @@ describe('traffic-card', () => {
     });
   });
 
-  describe('Infoband', () => {
+  describe('Meldungen', () => {
+    const closure = { closure: [{ title: 'A565 | Bonn-Nord - Bonn-Beuel', subtitle: ' Meckenheim -> Bonn', future: false, display_type: 'CLOSURE' }] };
     const infoRoute = (url: string): unknown => {
-      if (url.includes('pegelonline')) return { currentMeasurement: { value: 152, stateMnwMhw: 'normal', timestamp: 't' } };
-      if (url.includes('warnung.bund.de')) return [{ id: 'x', payload: { data: { headline: 'Rauchentwicklung in Beuel', provider: 'MOWAS', severity: 'Severe' } } }];
-      if (url.includes('current_weather')) return { weather: { temperature: 0.5, condition: 'dry', icon: 'cloudy', wind_speed_10: 7.4, visibility: 11325 } };
-      if (url.includes('/alerts')) return { alerts: [{ event_de: 'GLÄTTE', headline_de: 'Amtliche WARNUNG vor GLÄTTE', severity: 'minor', expires: 'x' }] };
-      if (url.includes('/closure')) return { closure: [{ title: 'A565 | Bonn-Nord - Bonn-Beuel', subtitle: ' Meckenheim -> Bonn', future: false, display_type: 'CLOSURE' }] };
-      if (url.includes('/warning')) return { warning: [] };
+      if (url.includes('/closure')) return closure;
+      if (url.includes('/warning')) return { warning: [{ title: 'A59 | Köln - Bonn', subtitle: ' Stau', future: false }] };
       return catalog;
     };
     const band = (el: TrafficCard) => el.shadowRoot!.querySelector('.info')!.textContent!.replace(/\s+/g, ' ');
 
-    it('zeigt Meldungen, Rheinpegel, Wetter und Warnungen', async () => {
+    it('zeigt unten nur die Meldungen der Autobahnen', async () => {
       fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
       const el = await mount({ info: true, roads: ['A565'] });
       expect(band(el)).toContain('A565 | Bonn-Nord - Bonn-Beuel');
-      expect(band(el)).toContain('152 cm');
-      expect(band(el)).toContain('0,5 °C');
-      expect(band(el)).toContain('bewölkt');
-      expect(band(el)).toContain('GLÄTTE');
-      expect(band(el)).toContain('Rauchentwicklung in Beuel');
+      expect(band(el)).toContain('A59 | Köln - Bonn');
+      expect(el.shadowRoot!.querySelectorAll('.info .field')).toHaveLength(1);
+      for (const gone of ['Pegel', 'Wetter', 'Warnungen', 'Abfahrten']) expect(band(el)).not.toContain(gone);
+      expect(fetchMock.mock.calls.every((c) => String(c[0]).includes('autobahn') || String(c[0]).includes('catalog'))).toBe(true);
     });
 
-    it('schreibt „nicht erreichbar“ nur in das Feld, dessen Quelle ausfällt', async () => {
+    it('schreibt „nicht erreichbar“, wenn keine Autobahn antwortet, und „keine Meldungen“, wenn es keine gibt', async () => {
       fetchMock.mockImplementation(async (url: string) => {
-        if (url.includes('pegelonline')) throw new TypeError('Failed to fetch');
-        return okResponse(infoRoute(url));
+        if (url.includes('autobahn')) throw new TypeError('Failed to fetch');
+        return okResponse(catalog);
       });
-      const el = await mount({ info: true, roads: ['A565'] });
-      expect(el.shadowRoot!.querySelector('.field.rhein')!.textContent).toContain('nicht erreichbar');
-      expect(el.shadowRoot!.querySelector('.field.wetter')!.textContent).toContain('0,5 °C');
+      const down = await mount({ info: true, roads: ['A565'] });
+      expect(band(down)).toContain('nicht erreichbar');
+      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('/closure') ? { closure: [] } : url.includes('/warning') ? { warning: [] } : catalog));
+      const none = await mount({ info: true, roads: ['A565'] });
+      expect(band(none)).toContain('keine Meldungen');
     });
 
-    it('sagt ausdrücklich, wenn es keine Meldungen und keine Warnungen gibt', async () => {
-      fetchMock.mockImplementation(async (url: string) => {
-        if (url.includes('/alerts')) return okResponse({ alerts: [] });
-        if (url.includes('warnung.bund.de')) return okResponse([]);
-        if (url.includes('/closure')) return okResponse({ closure: [] });
-        return okResponse(infoRoute(url));
-      });
-      const el = await mount({ info: true, roads: ['A565'] });
-      expect(band(el)).toContain('keine Meldungen');
-      expect(band(el)).toContain('keine Warnungen');
-    });
-
-    it('holt die Werte alle fünf Minuten neu und hört nach dem Entfernen auf', async () => {
+    it('holt die Meldungen alle fünf Minuten neu und hört nach dem Entfernen auf', async () => {
       fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
       const el = await mount({ info: true, roads: ['A565'] });
       const before = fetchMock.mock.calls.length;
       await vi.advanceTimersByTimeAsync(300_000);
-      expect(fetchMock.mock.calls.length).toBe(before + 6);
+      expect(fetchMock.mock.calls.length).toBe(before + 2);
       el.remove();
       expect(vi.getTimerCount()).toBe(0);
     });
 
-    it('zeigt je Haltestelle die nächsten Abfahrten mit Minuten und Verspätung und holt sie jede Minute neu', async () => {
-      vi.setSystemTime(Date.parse('2026-12-07T21:50:00Z'));
-      const departures = { stopEvents: [
-        { realtimeStatus: ['MONITORED'], departureTimePlanned: '2026-12-07T21:55:00Z', departureTimeEstimated: '2026-12-07T21:57:00Z', transportation: { number: '603', destination: { name: 'Bonn Röttgen Schleife' } } },
-      ] };
-      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('XML_DM_REQUEST') ? departures : infoRoute(url)));
-      const el = await mount({ info: true, roads: ['A565'], stops: [{ name: 'Nonnenpfad', id: 'de:05314:65343' }] });
-      const field = () => el.shadowRoot!.querySelector('.field.abfahrten')!.textContent!.replace(/\s+/g, ' ');
-      expect(field()).toContain('Nonnenpfad');
-      expect(field()).toContain('603');
-      expect(field()).toContain('Röttgen Schleife');
-      expect(field()).toContain('7 min');
-      expect(field()).toContain('+2');
-      const calls = () => fetchMock.mock.calls.filter((c) => String(c[0]).includes('XML_DM_REQUEST')).length;
-      expect(calls()).toBe(1);
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(calls()).toBe(2);
-      el.remove();
-      expect(vi.getTimerCount()).toBe(0);
-    });
-
-    it('zeigt ohne Haltestellen kein Abfahrtsfeld', async () => {
-      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
-      const el = await mount({ info: true, roads: ['A565'], stops: [] });
-      expect(el.shadowRoot!.querySelector('.field.abfahrten')).toBeNull();
-    });
-
-    it('liest Abfahrten aus einem Sensor von Home Assistant, wenn die Haltestelle einen nennt, ohne selbst abzurufen', async () => {
-      vi.setSystemTime(Date.parse('2026-12-07T21:50:00Z'));
-      fetchMock.mockImplementation(async (url: string) => okResponse(infoRoute(url)));
-      const el = await mount({ info: true, roads: ['A565'], stops: [{ name: 'Nonnenpfad', entity: 'sensor.abfahrten_nonnenpfad' }] });
-      const field = () => el.shadowRoot!.querySelector('.field.abfahrten')!.textContent!.replace(/\s+/g, ' ');
-      expect(field()).toContain('Sensor fehlt');
-      el.hass = { states: { 'sensor.abfahrten_nonnenpfad': { state: '1', attributes: { stopEvents: [
-        { realtimeStatus: ['MONITORED'], departureTimePlanned: '2026-12-07T21:55:00Z', transportation: { number: '603', destination: { name: 'Bonn Röttgen Schleife' } } },
-      ] } } } };
-      await el.updateComplete;
-      expect(field()).toContain('603');
-      expect(field()).toContain('5 min');
-      expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('XML_DM_REQUEST'))).toBe(false);
-    });
-
-    it('ruft ohne Infoband nichts ab und zeigt es nicht', async () => {
+    it('ruft ohne Meldungsband nichts ab und zeigt es nicht', async () => {
       const el = await mount({ info: false });
       expect(el.shadowRoot!.querySelector('.info')).toBeNull();
       expect(fetchMock).toHaveBeenCalledTimes(1);
