@@ -1077,9 +1077,9 @@ function tt(e) {
 		};
 	});
 }
-function nt(e, t) {
+function nt(e) {
 	if (e === void 0) return [];
-	if (!et(e)) throw Error(`traffic-card: ${t} muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]`);
+	if (!et(e)) throw Error("traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]");
 	return e;
 }
 function rt(e, t) {
@@ -1131,8 +1131,7 @@ function lt(e) {
 		left: n ? [...Ke] : $e(t.left, "left"),
 		right: n ? [...qe] : $e(t.right, "right"),
 		routes: tt(t.routes),
-		route_order: nt(t.route_order, "route_order"),
-		route_hide: nt(t.route_hide, "route_hide"),
+		route_order: nt(t.route_order),
 		map: ct(t.map, t.catalog_url === void 0),
 		toggles: rt(t.toggles, n),
 		theme: at(t.theme),
@@ -1274,13 +1273,13 @@ function Dt(e) {
 	let r = t.join(" ");
 	return r === "" ? e.trim() : Et[r.toLowerCase()] ?? r;
 }
-function Ot(e, t = [], n = []) {
-	let r = [];
-	for (let [t, n] of Object.entries(e ?? {})) {
-		let e = n?.attributes ?? {};
+function Ot(e, t = []) {
+	let n = [];
+	for (let [t, r] of Object.entries(e ?? {})) {
+		let e = r?.attributes ?? {};
 		if (!t.startsWith("sensor.") || typeof e.attribution != "string" || !/waze/i.test(e.attribution)) continue;
 		let i = typeof e.friendly_name == "string" && e.friendly_name.trim() !== "" ? e.friendly_name.trim() : t;
-		r.push({
+		n.push({
 			key: i,
 			name: Dt(i),
 			via: typeof e.route == "string" ? e.route : "",
@@ -1288,11 +1287,11 @@ function Ot(e, t = [], n = []) {
 			arrive: ""
 		});
 	}
-	let i = t.map((e) => e.trim().toLowerCase()), a = new Set(n.map((e) => e.trim().toLowerCase())), o = (e) => {
-		let t = i.indexOf(e.name.toLowerCase());
-		return t === -1 ? i.length : t;
+	let r = t.map((e) => e.trim().toLowerCase()), i = (e) => {
+		let t = r.indexOf(e.name.toLowerCase());
+		return t === -1 ? r.length : t;
 	};
-	return r.filter((e) => !a.has(e.name.toLowerCase())).sort((e, t) => o(e) - o(t) || e.key.localeCompare(t.key, "de")).map(({ key: e, ...t }) => t);
+	return n.filter((e) => r.length === 0 || r.includes(e.name.toLowerCase())).sort((e, t) => i(e) - i(t) || e.key.localeCompare(t.key, "de")).map(({ key: e, ...t }) => t);
 }
 // src/usual.ts
 var kt = 36e5;
@@ -14680,7 +14679,7 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
               ${t.length > Su ? P`<div class="fsub">+${t.length - Su} weitere</div>` : F}`}</div></div>`;
 	}
 	updateTravel() {
-		let e = this._hass?.states, t = this.config?.routes ?? [], n = (t.length > 0 ? t : this.config ? Ot(e, this.config.route_order, this.config.route_hide) : []).slice(0, 6), r = JSON.stringify(n);
+		let e = this._hass?.states, t = this.config?.routes ?? [], n = (t.length > 0 ? t : this.config ? Ot(e, this.config.route_order) : []).slice(0, 6), r = JSON.stringify(n);
 		r !== this.routeKey && (this.routeKey = r, this.routes = n, this.travelKey = "");
 		let i = n.map((t) => Tt(e, t.entities, Date.now())), a = JSON.stringify(i);
 		a !== this.travelKey && (this.travelKey = a, this.travel = i);

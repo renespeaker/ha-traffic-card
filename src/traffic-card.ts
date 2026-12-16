@@ -599,7 +599,7 @@ export class TrafficCard extends LitElement {
   private updateTravel(): void {
     const states = (this._hass as { states?: EntityStates } | undefined)?.states;
     const configured = this.config?.routes ?? [];
-    const routes = (configured.length > 0 ? configured : this.config ? discoverRoutes(states, this.config.route_order, this.config.route_hide) : []).slice(0, MAX_ROUTES);
+    const routes = (configured.length > 0 ? configured : this.config ? discoverRoutes(states, this.config.route_order) : []).slice(0, MAX_ROUTES);
     const routeKey = JSON.stringify(routes);
     if (routeKey !== this.routeKey) {
       this.routeKey = routeKey;

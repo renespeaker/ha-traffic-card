@@ -20,7 +20,7 @@ describe('parseConfig', () => {
 
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
-      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], route_order: [], route_hide: [], map: [], toggles: [],
+      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], route_order: [], map: [], toggles: [],
       theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555', 'A3', 'A560', 'A61', 'A4'], radius_km: 25, link_close_s: 45,
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);

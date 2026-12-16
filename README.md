@@ -55,11 +55,10 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 
 Die Karte rechnet nicht selbst, sie liest Fahrzeit-Sensoren aus Home Assistant (Zustand in Minuten). Nennt eine Strecke mehrere Sensoren, zeigt die Karte den Median und die Spanne; ein einzelner Ausreißer verschiebt den Wert dann nicht. Werte, die seit mehr als 20 Minuten nicht gemeldet wurden, zählen nicht mit.
 
-Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Den Namen kürzt sie: „Waze“, „Home“ und „Travel Time“ fallen weg, eine doppelte Hälfte steht nur einmal da, „BN Hbf“ wird „Bonn Hauptbahnhof“ (aus „Waze Home KiTa Home KiTa“ wird „KiTa“). Die Reihenfolge von links nach rechts legt `route_order` mit den Kachelnamen fest; nicht genannte Strecken folgen dahinter nach Namen:
+Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Den Namen kürzt sie: „Waze“, „Home“ und „Travel Time“ fallen weg, eine doppelte Hälfte steht nur einmal da, „BN Hbf“ wird „Bonn Hauptbahnhof“ (aus „Waze Home KiTa Home KiTa“ wird „KiTa“). Welche Strecken die Karte zeigt und in welcher Reihenfolge von links nach rechts, legt `route_order` mit den Kachelnamen fest. Nicht genannte Strecken blendet sie aus, die Sensoren bleiben in Home Assistant (gut für Strecken auf Vorrat). Ohne `route_order` zeigt sie alle nach Namen:
 
 ```yaml
 route_order: [Schule, BNLW, KiTa, HQ]
-route_hide: [Bonn Hauptbahnhof]   # nur auf der Karte aus, der Sensor bleibt in Home Assistant
 ```
 
 Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.
