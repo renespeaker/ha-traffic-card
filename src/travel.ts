@@ -67,8 +67,11 @@ export function shortRouteName(name: string): string {
   return SHORT_NAMES[short.toLowerCase()] ?? short;
 }
 
-/** Findet die Fahrzeit-Sensoren der Integration „Waze Travel Time“ in Home Assistant, nach Namen sortiert. */
-export function discoverRoutes(states: EntityStates | undefined): DiscoveredRoute[] {
+/**
+ * Findet die Fahrzeit-Sensoren der Integration „Waze Travel Time“ in Home Assistant.
+ * Strecken aus order stehen vorn, in dieser Reihenfolge (Kachelname, Groß-/Kleinschreibung egal); der Rest folgt nach Namen.
+ */
+export function discoverRoutes(states: EntityStates | undefined, order: string[] = []): DiscoveredRoute[] {
   const routes: (DiscoveredRoute & { key: string })[] = [];
   for (const [id, entity] of Object.entries(states ?? {})) {
     const attributes = entity?.attributes ?? {};
@@ -76,6 +79,13 @@ export function discoverRoutes(states: EntityStates | undefined): DiscoveredRout
     const name = typeof attributes.friendly_name === 'string' && attributes.friendly_name.trim() !== '' ? attributes.friendly_name.trim() : id;
     routes.push({ key: name, name: shortRouteName(name), via: typeof attributes.route === 'string' ? attributes.route : '', entities: [id], arrive: '' });
   }
-  // Sortiert nach dem Namen aus Home Assistant, damit die Reihenfolge beim Kürzen gleich bleibt.
-  return routes.sort((a, b) => a.key.localeCompare(b.key, 'de')).map(({ key: _key, ...route }) => route);
+  const wanted = order.map((n) => n.trim().toLowerCase());
+  const rank = (r: DiscoveredRoute) => {
+    const i = wanted.indexOf(r.name.toLowerCase());
+    return i === -1 ? wanted.length : i;
+  };
+  // Sonst nach dem Namen aus Home Assistant, damit die Reihenfolge beim Kürzen gleich bleibt.
+  return routes
+    .sort((a, b) => rank(a) - rank(b) || a.key.localeCompare(b.key, 'de'))
+    .map(({ key: _key, ...route }) => route);
 }
