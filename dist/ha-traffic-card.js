@@ -665,7 +665,8 @@ var Pe = {
 			interval_s: 60,
 			operator: "Livespotting",
 			attribution: "Livespotting",
-			notes: "Standard auf dem Panel, weil der Player nicht von selbst startet. Lädt jede Minute neu; Takt der Kamera geschätzt."
+			notes: "Standard auf dem Panel, weil der Player nicht von selbst startet. Lädt jede Minute neu; Takt der Kamera geschätzt. Antippen vergrößert und zeigt den Live-Player.",
+			live: "kennedybruecke-live"
 		},
 		{
 			id: "nordbruecke",
@@ -945,7 +946,8 @@ var Pe = {
 	"operator",
 	"license",
 	"attribution",
-	"notes"
+	"notes",
+	"live"
 ], ze = [
 	"lat",
 	"lon",
@@ -14544,26 +14546,26 @@ $([Me({ attribute: !1 })], fu.prototype, "source", void 0), $([Me({ attribute: !
 	reflect: !0
 })], fu.prototype, "expanded", void 0), $([Me({ attribute: !1 })], fu.prototype, "linkCloseS", void 0), $([Ne()], fu.prototype, "loaderSrc", void 0), $([Ne()], fu.prototype, "shownSrc", void 0), $([Ne()], fu.prototype, "failed", void 0), $([Ne()], fu.prototype, "linkState", void 0), $([Ne()], fu.prototype, "frames", void 0), fu = $([ke("tc-tile")], fu);
 // src/traffic-card.ts
-var pu, mu = 6e4, hu = 5e3, gu = 3e4, _u = 3e5, vu = 36e5, yu = 29, bu = 4, xu = "traffic-card-toggle";
-function Su() {
+var pu, mu = 6e4, hu = 5e3, gu = 3e4, _u = 3e5, vu = 3e5, yu = 36e5, bu = 29, xu = 4, Su = "traffic-card-toggle";
+function Cu() {
 	try {
-		return localStorage.getItem(xu);
+		return localStorage.getItem(Su);
 	} catch {
 		return null;
 	}
 }
-function Cu(e) {
+function wu(e) {
 	try {
-		e === null ? localStorage.removeItem(xu) : localStorage.setItem(xu, e);
+		e === null ? localStorage.removeItem(Su) : localStorage.setItem(Su, e);
 	} catch {}
 }
-var wu = new Intl.DateTimeFormat("de-DE", {
+var Tu = new Intl.DateTimeFormat("de-DE", {
 	weekday: "long",
 	hour: "2-digit",
 	minute: "2-digit"
-}), Tu = (pu = class extends Oe {
+}), Eu = (pu = class extends Oe {
 	constructor(...e) {
-		super(...e), this.expandedId = null, this.loadError = "", this.scale = 1, this.clock = wu.format(/* @__PURE__ */ new Date()), this.mapIndex = 0, this.usual = /* @__PURE__ */ new Map(), this.usualState = "idle", this.infoRun = 0, this.activeToggle = Su(), this.travel = [], this.travelKey = "", this.routes = [], this.routeKey = "", this.loadRun = 0, this.onResize = () => this.measure();
+		super(...e), this.expandedId = null, this.loadError = "", this.scale = 1, this.clock = Tu.format(/* @__PURE__ */ new Date()), this.mapIndex = 0, this.usual = /* @__PURE__ */ new Map(), this.usualState = "idle", this.infoRun = 0, this.activeToggle = Cu(), this.travel = [], this.travelKey = "", this.routes = [], this.routeKey = "", this.loadRun = 0, this.onResize = () => this.measure();
 	}
 	set hass(e) {
 		this._hass = e, this.applyTheme(), this.updateTravel(), this.usualState === "idle" && this.isConnected && this.loadUsual();
@@ -14582,8 +14584,8 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.clockTimer = setInterval(() => {
-			this.clock = wu.format(/* @__PURE__ */ new Date()), this.updateTravel();
-		}, hu), window.addEventListener("resize", this.onResize), typeof ResizeObserver < "u" && (this.resizeObserver = new ResizeObserver(this.onResize), this.resizeObserver.observe(this)), this.usualTimer = setInterval(() => void this.loadUsual(), vu), this.loadUsual(), this.measure(), this.config && this.load(), this.startInfo();
+			this.clock = Tu.format(/* @__PURE__ */ new Date()), this.updateTravel();
+		}, hu), window.addEventListener("resize", this.onResize), typeof ResizeObserver < "u" && (this.resizeObserver = new ResizeObserver(this.onResize), this.resizeObserver.observe(this)), this.usualTimer = setInterval(() => void this.loadUsual(), yu), this.loadUsual(), this.measure(), this.config && this.load(), this.startInfo();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.loadRun++, this.expandedId = null, clearTimeout(this.retryTimer), clearTimeout(this.expandTimer), clearInterval(this.clockTimer), clearInterval(this.infoTimer), clearInterval(this.usualTimer), this.infoTimer = this.usualTimer = void 0, this.usualState = "idle", this.infoRun++, this.retryTimer = this.expandTimer = this.clockTimer = void 0, window.removeEventListener("resize", this.onResize), this.resizeObserver?.disconnect(), this.resizeObserver = void 0;
@@ -14614,7 +14616,7 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 		try {
 			let i = await t.callWS({
 				type: "recorder/statistics_during_period",
-				start_time: (/* @__PURE__ */ new Date(r.getTime() - yu * 864e5)).toISOString(),
+				start_time: (/* @__PURE__ */ new Date(r.getTime() - bu * 864e5)).toISOString(),
 				end_time: r.toISOString(),
 				statistic_ids: n,
 				period: "hour",
@@ -14638,7 +14640,7 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 		this.setAttribute("theme", e === "auto" ? t === !1 ? "light" : "dark" : e);
 	}
 	startInfo() {
-		clearInterval(this.infoTimer), this.infoTimer = void 0, this.config?.info && (this.refreshInfo(), this.infoTimer = setInterval(() => void this.refreshInfo(), _u));
+		clearInterval(this.infoTimer), this.infoTimer = void 0, this.config?.info && (this.refreshInfo(), this.infoTimer = setInterval(() => void this.refreshInfo(), vu));
 	}
 	async refreshInfo() {
 		let e = this.config;
@@ -14662,9 +14664,9 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 		return P`<div class="info"><div class="field meldungen"><div class="flabel">Autobahnen in der Nähe</div>${t ? P`<div class="roads">
           ${vt(e.roads, t).map((e) => P`<span class="road ${e.level}"><b>${e.road}</b><span class="rl">${e.label}</span></span>`)}
         </div>` : F}${t === void 0 ? P`<div class="fnone">lädt</div>` : t === null ? P`<div class="fnone">nicht erreichbar</div>` : t.length === 0 ? P`<div class="fnone">keine Meldungen im Umkreis von ${e.radius_km} km</div>` : P`<div class="flines">
-                ${t.slice(0, bu).map((e) => P`<div class="fline ${e.kind}">${[e.title, e.detail].filter((e) => e !== "").join(" · ")}</div>`)}
+                ${t.slice(0, xu).map((e) => P`<div class="fline ${e.kind}">${[e.title, e.detail].filter((e) => e !== "").join(" · ")}</div>`)}
               </div>
-              ${t.length > bu ? P`<div class="fsub">+${t.length - bu} weitere</div>` : F}`}</div></div>`;
+              ${t.length > xu ? P`<div class="fsub">+${t.length - xu} weitere</div>` : F}`}</div></div>`;
 	}
 	updateTravel() {
 		let e = this._hass?.states, t = this.config?.routes ?? [], n = (t.length > 0 ? t : this.config ? Dt(e) : []).slice(0, 6), r = JSON.stringify(n);
@@ -14680,7 +14682,7 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 		};
 	}
 	onToggleButton(e) {
-		this.activeToggle = this.activeToggle === e ? null : e, Cu(this.activeToggle), this.setExpanded(null);
+		this.activeToggle = this.activeToggle === e ? null : e, wu(this.activeToggle), this.setExpanded(null);
 	}
 	onMapToggle(e) {
 		e.stopPropagation();
@@ -14745,11 +14747,13 @@ var wu = new Intl.DateTimeFormat("de-DE", {
     ` : P`<div class="frame">Verkehrslage folgt</div>`;
 	}
 	setExpanded(e) {
-		clearTimeout(this.expandTimer), this.expandTimer = void 0, this.expandedId = e, e !== null && (this.expandTimer = setTimeout(() => this.setExpanded(null), gu));
+		clearTimeout(this.expandTimer), this.expandTimer = void 0, this.expandedId = e;
+		let t = e !== null && this.sources?.get(e)?.live !== void 0;
+		e !== null && (this.expandTimer = setTimeout(() => this.setExpanded(null), t ? _u : gu));
 	}
 	onToggle(e) {
-		let t = e.detail.id, n = this.sources?.get(t);
-		n && n.access !== "blocked" && this.setExpanded(this.expandedId === t ? null : t);
+		let t = e.detail.id, n = [...this.sources?.values() ?? []].find((e) => e.live === t && e.id === this.expandedId)?.id ?? t, r = this.sources?.get(n);
+		r && r.access !== "blocked" && this.setExpanded(this.expandedId === n ? null : n);
 	}
 	shown(e) {
 		return e.slice(0, 8);
@@ -14759,11 +14763,11 @@ var wu = new Intl.DateTimeFormat("de-DE", {
 		return P`
       <div class="side ${e}" style="--cols: ${a.cols}; --rows: ${a.rows}">
         ${r.map((e, t) => {
-			let n = this.sources?.get(e);
+			let n = this.sources?.get(e), r = (t === i && n?.live !== void 0 ? this.sources?.get(n.live) : void 0) ?? n;
 			return P`<div class="slot">
             <tc-tile
-              .source=${n}
-              .missingId=${n ? void 0 : e}
+              .source=${r}
+              .missingId=${r ? void 0 : e}
               .expanded=${t === i}
               .linkCloseS=${this.config?.link_close_s ?? 45}
             ></tc-tile>
@@ -15146,11 +15150,11 @@ var wu = new Intl.DateTimeFormat("de-DE", {
       pointer-events: none;
     }
   `, pu);
-$([Me({ attribute: !1 })], Tu.prototype, "expandedId", void 0), $([Ne()], Tu.prototype, "config", void 0), $([Ne()], Tu.prototype, "sources", void 0), $([Ne()], Tu.prototype, "loadError", void 0), $([Ne()], Tu.prototype, "scale", void 0), $([Ne()], Tu.prototype, "clock", void 0), $([Ne()], Tu.prototype, "mapIndex", void 0), $([Ne()], Tu.prototype, "notices", void 0), $([Ne()], Tu.prototype, "usual", void 0), $([Ne()], Tu.prototype, "activeToggle", void 0), $([Ne()], Tu.prototype, "travel", void 0), Tu = $([ke("traffic-card")], Tu);
-var Eu = window;
-Eu.customCards = Eu.customCards ?? [], Eu.customCards.some((e) => e.type === "traffic-card") || Eu.customCards.push({
+$([Me({ attribute: !1 })], Eu.prototype, "expandedId", void 0), $([Ne()], Eu.prototype, "config", void 0), $([Ne()], Eu.prototype, "sources", void 0), $([Ne()], Eu.prototype, "loadError", void 0), $([Ne()], Eu.prototype, "scale", void 0), $([Ne()], Eu.prototype, "clock", void 0), $([Ne()], Eu.prototype, "mapIndex", void 0), $([Ne()], Eu.prototype, "notices", void 0), $([Ne()], Eu.prototype, "usual", void 0), $([Ne()], Eu.prototype, "activeToggle", void 0), $([Ne()], Eu.prototype, "travel", void 0), Eu = $([ke("traffic-card")], Eu);
+var Du = window;
+Du.customCards = Du.customCards ?? [], Du.customCards.some((e) => e.type === "traffic-card") || Du.customCards.push({
 	type: "traffic-card",
 	name: "Traffic Card",
 	description: "Verkehrs-Lagebild aus Webcams und Streams für das Wandpanel"
 });
-export { Tu as TrafficCard };
+export { Eu as TrafficCard };

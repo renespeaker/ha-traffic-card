@@ -422,6 +422,23 @@ describe('traffic-card', () => {
       expect(tiles(el, 'left')[1].expanded).toBe(false);
     });
 
+    it('zeigt vergrößert die Live-Quelle der Kachel und schließt über deren Knopf', async () => {
+      fetchMock.mockImplementation(async () =>
+        okResponse({ version: 1, sources: [{ ...src('bild'), live: 'player' }, { ...src('player'), kind: 'embed', url: 'https://example.org/p', access: 'embed_only', interactive: true }] }),
+      );
+      const el = await mount({ left: ['bild'] });
+      expect(tiles(el, 'left')[0].source!.id).toBe('bild');
+      await tap(el, tiles(el, 'left')[0]);
+      expect(el.expandedId).toBe('bild');
+      expect(tiles(el, 'left')[0].source!.id).toBe('player');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(el.expandedId).toBe('bild');
+      tiles(el, 'left')[0].shadowRoot!.querySelector<HTMLElement>('.zoom')!.click();
+      await el.updateComplete;
+      expect(el.expandedId).toBeNull();
+      expect(tiles(el, 'left')[0].source!.id).toBe('bild');
+    });
+
     it('schließt beim zweiten Antippen derselben Kachel', async () => {
       const el = await mount({ left: ['a', 'b'] });
       await tap(el, tiles(el, 'left')[0]);

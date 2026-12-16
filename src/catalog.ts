@@ -18,6 +18,8 @@ export interface Source {
   notes?: string;
   /** Eingebettete Seite, die bedient werden muss (z. B. ein Player mit Startknopf): Antippen geht an die Seite. */
   interactive?: boolean;
+  /** Kennung einer Live-Quelle, die beim Antippen (vergrößert) statt dieser Kachel läuft. */
+  live?: string;
 }
 
 export interface Catalog {
@@ -33,7 +35,7 @@ export interface CatalogResult {
 const KINDS: readonly string[] = ['image', 'embed', 'hls', 'link'];
 const ACCESS: readonly string[] = ['direct', 'embed_only', 'blocked'];
 const REQUIRED_TEXT = ['id', 'name', 'group', 'kind', 'url', 'access'] as const;
-const OPTIONAL_TEXT = ['operator', 'license', 'attribution', 'notes'] as const;
+const OPTIONAL_TEXT = ['operator', 'license', 'attribution', 'notes', 'live'] as const;
 const OPTIONAL_NUMBER = ['lat', 'lon', 'heading'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
