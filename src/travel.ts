@@ -69,7 +69,8 @@ export function shortRouteName(name: string): string {
 
 /**
  * Findet die Fahrzeit-Sensoren der Integration „Waze Travel Time“ in Home Assistant.
- * Strecken aus order stehen vorn, in dieser Reihenfolge (Kachelname, Groß-/Kleinschreibung egal); der Rest folgt nach Namen.
+ * Ist order gesetzt, zeigt die Karte nur diese Strecken, in dieser Reihenfolge (Kachelname, Groß-/Kleinschreibung egal);
+ * sonst alle, nach Namen sortiert.
  */
 export function discoverRoutes(states: EntityStates | undefined, order: string[] = []): DiscoveredRoute[] {
   const routes: (DiscoveredRoute & { key: string })[] = [];
@@ -86,6 +87,7 @@ export function discoverRoutes(states: EntityStates | undefined, order: string[]
   };
   // Sonst nach dem Namen aus Home Assistant, damit die Reihenfolge beim Kürzen gleich bleibt.
   return routes
+    .filter((r) => wanted.length === 0 || wanted.includes(r.name.toLowerCase()))
     .sort((a, b) => rank(a) - rank(b) || a.key.localeCompare(b.key, 'de'))
     .map(({ key: _key, ...route }) => route);
 }

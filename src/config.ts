@@ -23,7 +23,7 @@ export interface CardConfig {
   left: string[];
   right: string[];
   routes: RouteConfig[];
-  /** Reihenfolge der selbst gefundenen Strecken nach Kachelnamen, von links nach rechts. */
+  /** Selbst gefundene Strecken, die die Karte zeigt, nach Kachelnamen von links nach rechts; leer heißt alle. */
   route_order: string[];
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];

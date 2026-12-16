@@ -1291,7 +1291,7 @@ function Ot(e, t = []) {
 		let t = r.indexOf(e.name.toLowerCase());
 		return t === -1 ? r.length : t;
 	};
-	return n.sort((e, t) => i(e) - i(t) || e.key.localeCompare(t.key, "de")).map(({ key: e, ...t }) => t);
+	return n.filter((e) => r.length === 0 || r.includes(e.name.toLowerCase())).sort((e, t) => i(e) - i(t) || e.key.localeCompare(t.key, "de")).map(({ key: e, ...t }) => t);
 }
 // src/usual.ts
 var kt = 36e5;

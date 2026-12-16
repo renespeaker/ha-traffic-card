@@ -36,7 +36,7 @@ describe('discoverRoutes', () => {
     expect(discoverRoutes(undefined)).toEqual([]);
   });
 
-  it('stellt die Strecken aus order in dieser Reihenfolge vorn an, den Rest nach Namen dahinter', () => {
+  it('zeigt mit order nur diese Strecken, in dieser Reihenfolge', () => {
     const states = {
       'sensor.hbf': waze('Waze Home BN Hbf Home BN Hbf'),
       'sensor.bnlw': waze('Waze Home BNLW Home BNLW'),
@@ -45,8 +45,9 @@ describe('discoverRoutes', () => {
       'sensor.schule': waze('Waze Home Schule Home Schule'),
     };
     expect(discoverRoutes(states, ['Schule', 'bnlw', 'KiTa', 'HQ', 'Gibt es nicht']).map((r) => r.name)).toEqual([
-      'Schule', 'BNLW', 'KiTa', 'HQ', 'Bonn Hauptbahnhof',
+      'Schule', 'BNLW', 'KiTa', 'HQ',
     ]);
+    expect(discoverRoutes(states).map((r) => r.name)).toEqual(['Bonn Hauptbahnhof', 'BNLW', 'HQ', 'KiTa', 'Schule']);
   });
 });
 

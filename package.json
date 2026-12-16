@@ -1,6 +1,6 @@
 {
   "name": "ha-traffic-card",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Home-Assistant-Karte für ein Verkehrs-Lagebild auf dem Wandpanel",
   "type": "module",
   "license": "MIT",
