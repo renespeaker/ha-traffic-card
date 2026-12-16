@@ -106,9 +106,10 @@ describe('traffic-card', () => {
     expect(tiles(el, 'left')).toHaveLength(1);
   });
 
-  it('nennt in der Quellenzeile jede Quelle der gezeigten Kacheln genau einmal', async () => {
+  it('zeigt unten weder Quellenzeile noch Version', async () => {
     const el = await mount({ left: ['a', 'b'], right: ['c'] });
-    expect(el.shadowRoot!.querySelector('.attribution')!.textContent!.trim()).toBe('Quelle A · Quelle B');
+    expect(el.shadowRoot!.querySelector('.attribution')).toBeNull();
+    expect(el.shadowRoot!.querySelector('.version')).toBeNull();
   });
 
   it('zeigt Titel, Untertitel und die Platzhalter der späteren Abschnitte', async () => {
@@ -116,11 +117,6 @@ describe('traffic-card', () => {
     for (const t of ['Lage Beuel', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt']) {
       expect(text(el)).toContain(t);
     }
-  });
-
-  it('nennt unten rechts die Version, damit erkennbar ist, welche Fassung läuft', async () => {
-    const el = await mount({ left: ['a'] });
-    expect(el.shadowRoot!.querySelector('.version')!.textContent).toMatch(/^v\d+\.\d+\.\d+$/);
   });
 
   it('nimmt hass vor setConfig an, ohne zu werfen', () => {
@@ -168,7 +164,7 @@ describe('traffic-card', () => {
       expect(route).toContain('A59');
       expect(route).toContain('35 min');
       expect(route).toContain('31–44');
-      expect(route).toContain('3 Quellen');
+      expect(route).not.toContain('Quelle');
     });
 
     it('vergleicht die Fahrzeit mit dem Üblichen aus dem Verlauf von Home Assistant', async () => {
@@ -398,13 +394,6 @@ describe('traffic-card', () => {
       first.remove();
       const second = await mount(config);
       expect(ids(second, 'right')).toEqual(['c', 'd']);
-    });
-
-    it('nennt in der Quellenzeile die eingeblendeten Quellen', async () => {
-      const el = await mount(config);
-      buttons(el)[0].click();
-      await el.updateComplete;
-      expect(el.shadowRoot!.querySelector('.attribution')!.textContent!.trim()).toBe('Quelle A · Quelle B · Quelle D');
     });
 
     it('schließt eine vergrößerte Kachel beim Umschalten', async () => {

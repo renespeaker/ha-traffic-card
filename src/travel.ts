@@ -47,14 +47,35 @@ export interface DiscoveredRoute {
   arrive: string;
 }
 
+const SHORT_NAMES: Record<string, string> = { 'bn hbf': 'Bonn Hauptbahnhof', 'bonn hbf': 'Bonn Hauptbahnhof' };
+
+/**
+ * Macht aus dem Namen, den Home Assistant einem Waze-Sensor gibt (z. B. „Waze Home BN Hbf Home BN Hbf“),
+ * einen kurzen Kachelnamen („Bonn Hauptbahnhof“): ohne „Waze“, „Home“ und „Travel Time“, doppelte Hälfte nur einmal.
+ */
+export function shortRouteName(name: string): string {
+  let words = name
+    .replace(/\btravel time\b/gi, ' ')
+    .split(/\s+/)
+    .filter((w) => w !== '' && !/^(waze|home)$/i.test(w));
+  const half = words.length / 2;
+  if (words.length > 1 && words.length % 2 === 0 && words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
+    words = words.slice(0, half);
+  }
+  const short = words.join(' ');
+  if (short === '') return name.trim();
+  return SHORT_NAMES[short.toLowerCase()] ?? short;
+}
+
 /** Findet die Fahrzeit-Sensoren der Integration „Waze Travel Time“ in Home Assistant, nach Namen sortiert. */
 export function discoverRoutes(states: EntityStates | undefined): DiscoveredRoute[] {
-  const routes: DiscoveredRoute[] = [];
+  const routes: (DiscoveredRoute & { key: string })[] = [];
   for (const [id, entity] of Object.entries(states ?? {})) {
     const attributes = entity?.attributes ?? {};
     if (!id.startsWith('sensor.') || typeof attributes.attribution !== 'string' || !/waze/i.test(attributes.attribution)) continue;
     const name = typeof attributes.friendly_name === 'string' && attributes.friendly_name.trim() !== '' ? attributes.friendly_name.trim() : id;
-    routes.push({ name, via: typeof attributes.route === 'string' ? attributes.route : '', entities: [id], arrive: '' });
+    routes.push({ key: name, name: shortRouteName(name), via: typeof attributes.route === 'string' ? attributes.route : '', entities: [id], arrive: '' });
   }
-  return routes.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  // Sortiert nach dem Namen aus Home Assistant, damit die Reihenfolge beim Kürzen gleich bleibt.
+  return routes.sort((a, b) => a.key.localeCompare(b.key, 'de')).map(({ key: _key, ...route }) => route);
 }

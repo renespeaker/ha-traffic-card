@@ -2,7 +2,7 @@
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 
-Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten steht ein Band mit den Meldungen der Autobahnen. Die Karte gibt es hell und dunkel.
+Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten zeigt ein Band jede Autobahn in der Nähe mit ihrer Lage (frei, Meldung, zähfließend, Stau, gesperrt). Die Karte gibt es hell und dunkel.
 
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
@@ -36,7 +36,7 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-live, nordbruecke, brassertufer, bonn-stadtkameras]
+left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
   - name: Köln
@@ -55,7 +55,7 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 
 Die Karte rechnet nicht selbst, sie liest Fahrzeit-Sensoren aus Home Assistant (Zustand in Minuten). Nennt eine Strecke mehrere Sensoren, zeigt die Karte den Median und die Spanne; ein einzelner Ausreißer verschiebt den Wert dann nicht. Werte, die seit mehr als 20 Minuten nicht gemeldet wurden, zählen nicht mit.
 
-Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.
+Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Den Namen kürzt sie: „Waze“, „Home“ und „Travel Time“ fallen weg, eine doppelte Hälfte steht nur einmal da, „BN Hbf“ wird „Bonn Hauptbahnhof“ (aus „Waze Home KiTa Home KiTa“ wird „KiTa“). Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.
 
 Sensoren anlegen, ohne Schlüssel: Einstellungen → Geräte & Dienste → Integration hinzufügen → „Waze Travel Time“. Je Strecke ein Eintrag mit Start, Ziel und Region „Europa“. Als Start oder Ziel geht auch `zone.home`. Über „Konfigurieren“ lässt sich ein Weg erzwingen (Feld „Straße muss enthalten sein“, z. B. `A59`). Weitere Quellen wie „HERE Travel Time“ (mit kostenlosem Schlüssel) kommen einfach als zweiter Sensor in dieselbe Strecke.
 
@@ -91,13 +91,14 @@ Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die ec
 
 ## 4. Meldungen und Erscheinungsbild
 
-Unten steht ein Band mit den Meldungen der Autobahn GmbH (`verkehr.autobahn.de`): laufende Warnungen und Sperrungen der Fahrbahn, alle fünf Minuten neu, ohne Schlüssel. Antwortet die Quelle nicht, steht dort „nicht erreichbar“.
+Unten steht ein Band mit den Autobahnen aus `roads:` und ihrer Lage aus den Meldungen der Autobahn GmbH (`verkehr.autobahn.de`): „frei“, „Meldung“, „zähfließend“, „Stau“ oder „gesperrt“, darunter die Meldungen selbst, alle fünf Minuten neu, ohne Schlüssel. Es zählen nur Meldungen im Umkreis von `radius_km` um den Standort aus Home Assistant (Einstellungen → System → Allgemein). Bundesstraßen liefert diese Schnittstelle nicht. Antwortet die Quelle nicht, steht dort „nicht erreichbar“.
 
 ```yaml
 type: custom:traffic-card
 theme: auto            # auto folgt Home Assistant, sonst light oder dark
 info: true             # false blendet das Meldungsband aus und ruft nichts ab
-roads: [A59, A565, A562, A555]
+roads: [A59, A565, A562, A555, A3, A560, A61, A4]
+radius_km: 25          # Umkreis um den Standort aus Home Assistant
 link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
 ```
 
@@ -117,7 +118,7 @@ link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite
 | `access` | ja | `direct`, `embed_only` oder `blocked` (wird nicht abgefragt) |
 | `interval_s` | nein | Takt der Quelle in Sekunden, bei Bildern zugleich das Nachladeintervall |
 | `lat`, `lon`, `heading` | nein | Standort und Blickrichtung, für RegioRadar |
-| `operator`, `license`, `attribution` | nein | Betreiber, Lizenz, Text für die Quellenzeile |
+| `operator`, `license`, `attribution` | nein | Betreiber, Lizenz, Betreiberangabe (wird nicht mehr angezeigt) |
 | `notes` | nein | Eigenheiten, z. B. Zeitstempel in UTC |
 | `interactive` | nein | `true` bei eingebetteten Seiten, die bedient werden müssen (Player mit Startknopf): Antippen geht an die Seite, vergrößert wird über den Knopf oben rechts |
 

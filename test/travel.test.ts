@@ -1,4 +1,5 @@
 import { discoverRoutes, median, summarizeRoute } from '../src/travel';
+import { shortRouteName } from '../src/travel';
 
 const NOW = Date.parse('2026-12-07T08:00:00Z');
 const at = (minAgo: number) => new Date(NOW - minAgo * 60_000).toISOString();
@@ -68,5 +69,17 @@ describe('summarizeRoute', () => {
   it('meldet keine Minuten, wenn nichts Brauchbares da ist', () => {
     expect(summarizeRoute({}, ['sensor.a'], NOW)).toEqual({ minutes: null, min: null, max: null, count: 0 });
     expect(summarizeRoute(undefined, ['sensor.a'], NOW).minutes).toBeNull();
+  });
+});
+
+describe('shortRouteName', () => {
+  it('kürzt die Namen der Waze-Sensoren auf das Ziel', () => {
+    expect(
+      ['Waze Home BN Hbf Home BN Hbf', 'Waze Home BNLW Home BNLW', 'Waze Home HQ Home HQ', 'Waze Home KiTa Home KiTa', 'Waze Home Schule Travel Time'].map(shortRouteName),
+    ).toEqual(['Bonn Hauptbahnhof', 'BNLW', 'HQ', 'KiTa', 'Schule']);
+  });
+  it('lässt eigene Namen stehen', () => {
+    expect(shortRouteName('Beuel → Köln')).toBe('Beuel → Köln');
+    expect(shortRouteName('Waze')).toBe('Waze');
   });
 });
