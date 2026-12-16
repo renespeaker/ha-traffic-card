@@ -95,7 +95,8 @@
       "interval_s": 60,
       "operator": "Livespotting",
       "attribution": "Livespotting",
-      "notes": "Standard auf dem Panel, weil der Player nicht von selbst startet. Lädt jede Minute neu; Takt der Kamera geschätzt."
+      "notes": "Standard auf dem Panel, weil der Player nicht von selbst startet. Lädt jede Minute neu; Takt der Kamera geschätzt. Antippen vergrößert und zeigt den Live-Player.",
+      "live": "kennedybruecke-live"
     },
     {
       "id": "nordbruecke",

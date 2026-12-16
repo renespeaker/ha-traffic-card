@@ -121,6 +121,7 @@ link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite
 | `operator`, `license`, `attribution` | nein | Betreiber, Lizenz, Betreiberangabe (wird nicht mehr angezeigt) |
 | `notes` | nein | Eigenheiten, z. B. Zeitstempel in UTC |
 | `interactive` | nein | `true` bei eingebetteten Seiten, die bedient werden müssen (Player mit Startknopf): Antippen geht an die Seite, vergrößert wird über den Knopf oben rechts |
+| `live` | nein | Kennung einer Live-Quelle: Antippen vergrößert die Kachel und zeigt dort die Live-Quelle (z. B. Standbild der Kennedybrücke → Live-Player). Vergrößert bleibt sie fünf Minuten offen |
 
 Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 

@@ -12,6 +12,8 @@ import './tile';
 const RETRY_MS = 60_000;
 const CLOCK_MS = 5_000;
 const EXPAND_MS = 30_000;
+/** Läuft vergrößert eine Live-Quelle, bleibt sie länger offen. */
+const EXPAND_LIVE_MS = 300_000;
 const INFO_MS = 300_000;
 const USUAL_MS = 3_600_000;
 const USUAL_DAYS = 29;
@@ -696,11 +698,14 @@ export class TrafficCard extends LitElement {
     clearTimeout(this.expandTimer);
     this.expandTimer = undefined;
     this.expandedId = id;
-    if (id !== null) this.expandTimer = setTimeout(() => this.setExpanded(null), EXPAND_MS);
+    const live = id !== null && this.sources?.get(id)?.live !== undefined;
+    if (id !== null) this.expandTimer = setTimeout(() => this.setExpanded(null), live ? EXPAND_LIVE_MS : EXPAND_MS);
   }
 
   private onToggle(event: Event): void {
-    const id = (event as CustomEvent<{ id: string }>).detail.id;
+    const raw = (event as CustomEvent<{ id: string }>).detail.id;
+    // Die Live-Fassung meldet ihre eigene Kennung; gemeint ist die Kachel, zu der sie gehört.
+    const id = [...(this.sources?.values() ?? [])].find((s) => s.live === raw && s.id === this.expandedId)?.id ?? raw;
     const source = this.sources?.get(id);
     if (!source || source.access === 'blocked') return;
     this.setExpanded(this.expandedId === id ? null : id);
@@ -718,7 +723,9 @@ export class TrafficCard extends LitElement {
     return html`
       <div class="side ${name}" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
         ${shown.map((id, index) => {
-          const source = this.sources?.get(id);
+          const own = this.sources?.get(id);
+          const live = index === expandedIndex && own?.live !== undefined ? this.sources?.get(own.live) : undefined;
+          const source = live ?? own;
           return html`<div class="slot">
             <tc-tile
               .source=${source}
