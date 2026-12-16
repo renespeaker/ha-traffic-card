@@ -23,6 +23,8 @@ export interface CardConfig {
   left: string[];
   right: string[];
   routes: RouteConfig[];
+  /** Reihenfolge der selbst gefundenen Strecken nach Kachelnamen, von links nach rechts. */
+  route_order: string[];
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];
   /** Knöpfe in der Kopfzeile, die andere Kacheln einblenden. */
@@ -72,6 +74,12 @@ function routeList(raw: unknown): RouteConfig[] {
     }
     return { name: r.name, via: typeof r.via === 'string' ? r.via : '', entities: r.entities, arrive: r.arrive ?? '' };
   });
+}
+
+function routeOrderOf(raw: unknown): string[] {
+  if (raw === undefined) return [];
+  if (!isStringList(raw)) throw new Error('traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]');
+  return raw;
 }
 
 function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
@@ -142,6 +150,7 @@ export function parseConfig(raw: unknown): CardConfig {
     left: useDefaults ? [...DEFAULT_LEFT] : idList(c.left, 'left'),
     right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
     routes: routeList(c.routes),
+    route_order: routeOrderOf(c.route_order),
     map: mapList(c.map, c.catalog_url === undefined),
     toggles: toggleList(c.toggles, useDefaults),
     theme: themeOf(c.theme),
