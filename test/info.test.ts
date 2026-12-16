@@ -1,4 +1,4 @@
-import { loadNotices, parseAutobahn } from '../src/info';
+import { distanceKm, loadNotices, nearNotices, parseAutobahn, roadStates, type Notice } from '../src/info';
 
 const closures = { closure: [
   { title: 'A565 | Bonn-Nord - Bonn-Beuel', subtitle: ' Meckenheim -> Bonn', future: false, display_type: 'CLOSURE' },
@@ -16,8 +16,12 @@ describe('parseAutobahn', () => {
   });
   it('nimmt alle laufenden Warnungen', () => {
     expect(parseAutobahn(warnings, 'A59', 'warning')).toEqual([
-      { road: 'A59', kind: 'warning', title: 'A59 | Köln - Bonn', detail: 'Stau zwischen Troisdorf und Bonn-Beuel' },
+      { road: 'A59', kind: 'warning', title: 'A59 | Köln - Bonn', detail: 'Stau zwischen Troisdorf und Bonn-Beuel', jam: 'stau' },
     ]);
+  });
+  it('liest Lage und Verkehrsart', () => {
+    const raw = { warning: [{ title: 'A3 | Siebengebirge', subtitle: 'Köln -> Frankfurt', future: false, abnormalTrafficType: 'SLOW_TRAFFIC', coordinate: { lat: '50.7', long: '7.2' } }] };
+    expect(parseAutobahn(raw, 'A3', 'warning')[0]).toMatchObject({ lat: 50.7, lon: 7.2, jam: 'zaeh' });
   });
   it('gibt bei unbekanntem Aufbau eine leere Liste zurück', () => {
     expect(parseAutobahn({}, 'A59', 'warning')).toEqual([]);
@@ -47,5 +51,24 @@ describe('loadNotices', () => {
   it('meldet einen Ausfall, wenn keine Autobahn antwortet', async () => {
     const fetchFn = vi.fn(async (_url: string) => ({ ok: false, status: 500, json: async () => ({}) }));
     expect(await loadNotices(fetchFn, ['A59'])).toBeNull();
+  });
+});
+
+describe('Umkreis und Lage je Autobahn', () => {
+  const home = { lat: 50.75, lon: 7.13 };
+  const near: Notice = { road: 'A59', kind: 'warning', title: 'A59 | Beuel', detail: '', lat: 50.76, lon: 7.12, jam: 'stau' };
+  const far: Notice = { road: 'A3', kind: 'warning', title: 'A3 | Passau', detail: '', lat: 48.74, lon: 13.11 };
+  const noPos: Notice = { road: 'A565', kind: 'closure', title: 'A565 | Bonn-Nord', detail: '' };
+
+  it('rechnet Entfernungen in Kilometern', () => {
+    expect(distanceKm(50.7374, 7.0982, 50.9375, 6.9603)).toBeCloseTo(24.4, 0);
+  });
+  it('behält nur Meldungen im Umkreis, solche ohne Lage bleiben', () => {
+    expect(nearNotices([near, far, noPos], home, 25)).toEqual([near, noPos]);
+    expect(nearNotices([near, far], null, 25)).toEqual([near, far]);
+  });
+  it('gibt je Autobahn die schwerste Lage an, ohne Meldung frei', () => {
+    const states = roadStates(['A59', 'A565', 'A3', 'A555'], [near, noPos, { ...far, lat: undefined, lon: undefined }]);
+    expect(states.map((s) => `${s.road} ${s.label}`)).toEqual(['A59 Stau', 'A565 gesperrt', 'A3 Meldung', 'A555 frei']);
   });
 });

@@ -1,11 +1,9 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { buildAttribution } from './attribution';
-import { version } from '../package.json';
 import { builtinCatalog } from './builtin';
 import { loadCatalog, type Source } from './catalog';
 import { DESIGN_HEIGHT, MAX_ROUTES, TILES_PER_SIDE, fitScale, parseConfig, sideGrid, type CardConfig, type RouteConfig } from './config';
-import { INFO_ATTRIBUTION, loadNotices, type Notice } from './info';
+import { loadNotices, nearNotices, roadStates, type Notice } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
 import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
@@ -17,7 +15,7 @@ const EXPAND_MS = 30_000;
 const INFO_MS = 300_000;
 const USUAL_MS = 3_600_000;
 const USUAL_DAYS = 29;
-const MAX_NOTICES = 6;
+const MAX_NOTICES = 4;
 const TOGGLE_KEY = 'traffic-card-toggle';
 
 function readStoredToggle(): string | null {
@@ -105,7 +103,7 @@ export class TrafficCard extends LitElement {
       --tc-good: #15803d;
     }
     .stage.no-info {
-      grid-template-rows: 26px 88px minmax(0, 1fr) 12px;
+      grid-template-rows: 26px 88px minmax(0, 1fr);
     }
     .info {
       display: grid;
@@ -143,6 +141,44 @@ export class TrafficCard extends LitElement {
     .fnone {
       color: var(--tc-muted);
     }
+    .roads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 2px 0 4px;
+    }
+    .road {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      border: 1px solid var(--tc-good);
+      color: var(--tc-text);
+    }
+    .road b {
+      font-weight: 600;
+    }
+    .road .rl {
+      color: var(--tc-good);
+    }
+    .road.meldung,
+    .road.zaeh {
+      border-color: var(--tc-warn);
+    }
+    .road.meldung .rl,
+    .road.zaeh .rl {
+      color: var(--tc-warn);
+    }
+    .road.stau,
+    .road.gesperrt {
+      border-color: var(--tc-bad);
+    }
+    .road.stau .rl,
+    .road.gesperrt .rl {
+      color: var(--tc-bad);
+    }
     .fline::before {
       content: '●';
       margin-right: 6px;
@@ -161,7 +197,7 @@ export class TrafficCard extends LitElement {
       padding: 14px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 26px 88px minmax(0, 1fr) 96px 12px;
+      grid-template-rows: 26px 88px minmax(0, 1fr) 108px;
       gap: 10px;
       color: var(--tc-text);
       font: 13px/1.25 system-ui, sans-serif;
@@ -372,22 +408,6 @@ export class TrafficCard extends LitElement {
       color: #cfd3d7;
       pointer-events: none;
     }
-    .foot {
-      display: flex;
-      gap: 10px;
-      min-width: 0;
-      color: var(--tc-faint);
-      font-size: 10px;
-    }
-    .attribution {
-      flex: 1;
-      min-width: 0;
-      color: var(--tc-faint);
-      font-size: 10px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
   `;
 
   set hass(value: unknown) {
@@ -538,20 +558,40 @@ export class TrafficCard extends LitElement {
     if (run === this.infoRun) this.notices = notices;
   }
 
-  private renderInfo() {
+  /** Standort aus Home Assistant (Einstellungen → System → Allgemein). */
+  private home(): { lat: number; lon: number } | null {
+    const c = (this._hass as { config?: { latitude?: unknown; longitude?: unknown } } | undefined)?.config;
+    const lat = Number(c?.latitude);
+    const lon = Number(c?.longitude);
+    return c?.latitude !== undefined && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  }
+
+  /** Meldungen im Umkreis des Standorts; undefined beim Laden, null ohne Verbindung. */
+  private nearby(): Notice[] | null | undefined {
     const notices = this.notices;
+    if (!notices || !this.config) return notices;
+    return nearNotices(notices, this.home(), this.config.radius_km);
+  }
+
+  private renderInfo(config: CardConfig) {
+    const notices = this.nearby();
+    const roads = notices
+      ? html`<div class="roads">
+          ${roadStates(config.roads, notices).map((r) => html`<span class="road ${r.level}"><b>${r.road}</b><span class="rl">${r.label}</span></span>`)}
+        </div>`
+      : nothing;
     const body =
       notices === undefined
         ? html`<div class="fnone">lädt</div>`
         : notices === null
           ? html`<div class="fnone">nicht erreichbar</div>`
           : notices.length === 0
-            ? html`<div class="fnone">keine Meldungen</div>`
+            ? html`<div class="fnone">keine Meldungen im Umkreis von ${config.radius_km} km</div>`
             : html`<div class="flines">
                 ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
               </div>
               ${notices.length > MAX_NOTICES ? html`<div class="fsub">+${notices.length - MAX_NOTICES} weitere</div>` : nothing}`;
-    return html`<div class="info"><div class="field meldungen"><div class="flabel">Meldungen Autobahn</div>${body}</div></div>`;
+    return html`<div class="info"><div class="field meldungen"><div class="flabel">Autobahnen in der Nähe</div>${roads}${body}</div></div>`;
   }
 
   private updateTravel(): void {
@@ -603,7 +643,7 @@ export class TrafficCard extends LitElement {
     });
     const status = overallStatus({
       routes,
-      notices: this.notices ?? [],
+      notices: this.nearby() ?? [],
     });
     const reasons = status.reasons.slice(0, 2).join(' · ');
     return html`<span class="status ${status.level}"><span class="dot"></span>${status.label}${reasons ? html`<span class="sreason"> · ${reasons}</span>` : nothing}</span>`;
@@ -619,7 +659,7 @@ export class TrafficCard extends LitElement {
         ${routes.map((route, index) => {
           const s = this.travel[index];
           const has = s !== undefined && s.minutes !== null;
-          const sources = !has ? '' : s.count === 1 ? '1 Quelle' : `${s.min}–${s.max} · ${s.count} Quellen`;
+          const spread = has && s.count > 1 && s.min !== s.max ? `${s.min}–${s.max}` : '';
           const { usual, compared } = this.compareRoute(route, s);
           const leave = has && route.arrive !== '' ? leaveBy(route.arrive, s.minutes as number, new Date()) : null;
           return html`
@@ -632,7 +672,7 @@ export class TrafficCard extends LitElement {
                 ${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}
                 ${compared ? html`<span class="rdiff ${compared.level}">${compared.label}</span>` : nothing}
               </div>
-              <div class="rsub">${[route.via, compared && usual !== null ? `üblich ${Math.round(usual)}` : '', sources].filter((t) => t !== '').join(' · ')}</div>
+              <div class="rsub">${[route.via, compared && usual !== null ? `üblich ${Math.round(usual)}` : '', spread].filter((t) => t !== '').join(' · ')}</div>
             </div>
           `;
         })}
@@ -710,10 +750,6 @@ export class TrafficCard extends LitElement {
   protected override render() {
     const config = this.config;
     if (!config) return nothing;
-    const sides = this.sides(config);
-    const visible = [...sides.left, ...sides.right]
-      .map((id) => this.sources?.get(id))
-      .filter((s): s is Source => s !== undefined);
     return html`
       <div class="stage ${config.info ? '' : 'no-info'}" style="transform: scale(${this.scale})">
         <header>
@@ -733,11 +769,7 @@ export class TrafficCard extends LitElement {
         </header>
         ${this.renderTravel()}
         ${this.renderMid(config)}
-        ${config.info ? this.renderInfo() : nothing}
-        <div class="foot">
-          <div class="attribution">${[buildAttribution(visible), config.info ? INFO_ATTRIBUTION : ''].filter((t) => t !== '').join(' · ')}</div>
-          <div class="version">v${version}</div>
-        </div>
+        ${config.info ? this.renderInfo(config) : nothing}
       </div>
     `;
   }

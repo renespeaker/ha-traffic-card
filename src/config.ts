@@ -33,11 +33,13 @@ export interface CardConfig {
   info: boolean;
   /** Autobahnen, deren Meldungen gezeigt werden. */
   roads: string[];
+  /** Umkreis um den Standort aus Home Assistant, in dem Meldungen zählen. */
+  radius_km: number;
   /** Sekunden, nach denen ein über eine Verknüpfungs-Kachel geöffneter Tab von selbst schließt. */
   link_close_s: number;
 }
 
-const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555'];
+const DEFAULT_ROADS = ['A59', 'A565', 'A562', 'A555', 'A3', 'A560', 'A61', 'A4'];
 
 
 export const MAX_ROUTES = 6;
@@ -109,6 +111,14 @@ function roadList(raw: unknown): string[] {
   return raw;
 }
 
+function radiusOf(raw: unknown): number {
+  if (raw === undefined) return 25;
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1 || raw > 500) {
+    throw new Error('traffic-card: radius_km muss eine Zahl zwischen 1 und 500 sein');
+  }
+  return raw;
+}
+
 function mapList(raw: unknown, builtin: boolean): string[] {
   if (raw === undefined) return builtin ? [...DEFAULT_MAPS] : [];
   if (typeof raw === 'string') return [raw];
@@ -137,6 +147,7 @@ export function parseConfig(raw: unknown): CardConfig {
     theme: themeOf(c.theme),
     info: c.info !== false,
     roads: roadList(c.roads),
+    radius_km: radiusOf(c.radius_km),
     link_close_s: linkCloseOf(c.link_close_s),
   };
 }
