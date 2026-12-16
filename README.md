@@ -59,6 +59,7 @@ Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von sel
 
 ```yaml
 route_order: [Schule, BNLW, KiTa, HQ]
+route_hide: [Bonn Hauptbahnhof]   # nur auf der Karte aus, der Sensor bleibt in Home Assistant
 ```
 
 Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.

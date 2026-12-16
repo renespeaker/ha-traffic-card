@@ -25,6 +25,8 @@ export interface CardConfig {
   routes: RouteConfig[];
   /** Reihenfolge der selbst gefundenen Strecken nach Kachelnamen, von links nach rechts. */
   route_order: string[];
+  /** Selbst gefundene Strecken, die die Karte nicht zeigt (Kachelname); der Sensor bleibt in Home Assistant. */
+  route_hide: string[];
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];
   /** Knöpfe in der Kopfzeile, die andere Kacheln einblenden. */
@@ -76,9 +78,9 @@ function routeList(raw: unknown): RouteConfig[] {
   });
 }
 
-function routeOrderOf(raw: unknown): string[] {
+function routeNameList(raw: unknown, field: 'route_order' | 'route_hide'): string[] {
   if (raw === undefined) return [];
-  if (!isStringList(raw)) throw new Error('traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]');
+  if (!isStringList(raw)) throw new Error(`traffic-card: ${field} muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]`);
   return raw;
 }
 
@@ -150,7 +152,8 @@ export function parseConfig(raw: unknown): CardConfig {
     left: useDefaults ? [...DEFAULT_LEFT] : idList(c.left, 'left'),
     right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
     routes: routeList(c.routes),
-    route_order: routeOrderOf(c.route_order),
+    route_order: routeNameList(c.route_order, 'route_order'),
+    route_hide: routeNameList(c.route_hide, 'route_hide'),
     map: mapList(c.map, c.catalog_url === undefined),
     toggles: toggleList(c.toggles, useDefaults),
     theme: themeOf(c.theme),

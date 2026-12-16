@@ -47,6 +47,7 @@ describe('discoverRoutes', () => {
     expect(discoverRoutes(states, ['Schule', 'bnlw', 'KiTa', 'HQ', 'Gibt es nicht']).map((r) => r.name)).toEqual([
       'Schule', 'BNLW', 'KiTa', 'HQ', 'Bonn Hauptbahnhof',
     ]);
+    expect(discoverRoutes(states, ['Schule'], ['bonn hauptbahnhof', 'HQ']).map((r) => r.name)).toEqual(['Schule', 'BNLW', 'KiTa']);
   });
 });
 
