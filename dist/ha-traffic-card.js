@@ -657,7 +657,7 @@ var Pe = {
 		},
 		{
 			id: "kennedybruecke-bild",
-			name: "Kennedybrücke (Standbild)",
+			name: "Kennedybrücke (Beuel)",
 			group: "Rhein",
 			kind: "image",
 			url: "https://cdn.livespotting.com/vpu/t811tdat/77cg6wgw.jpg",
@@ -665,7 +665,7 @@ var Pe = {
 			interval_s: 60,
 			operator: "Livespotting",
 			attribution: "Livespotting",
-			notes: "Ersatz, falls der Player nicht einbindbar ist. Takt geschätzt."
+			notes: "Standard auf dem Panel, weil der Player nicht von selbst startet. Lädt jede Minute neu; Takt der Kamera geschätzt."
 		},
 		{
 			id: "nordbruecke",
@@ -1018,7 +1018,7 @@ function Ge() {
 	return Ue(Pe);
 }
 var Ke = [
-	"kennedybruecke-live",
+	"kennedybruecke-bild",
 	"nordbruecke",
 	"brassertufer",
 	"bonn-stadtkameras"

@@ -36,7 +36,7 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Han
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn · Beuel
-left: [kennedybruecke-live, nordbruecke, brassertufer, bonn-stadtkameras]
+left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
   - name: Köln
