@@ -16,14 +16,16 @@ describe('parseConfig', () => {
   it('nimmt die Standardaufteilung nicht, wenn eine eigene Seite oder ein eigener Katalog genannt ist', () => {
     expect(parseConfig({ left: ['a'] }).right).toEqual([]);
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
+    expect(parseConfig({})).toMatchObject({ left_name: 'Bonn', right_name: 'Flughafen' });
   });
 
   it('setzt Vorgaben für Titel, Untertitel und Listen', () => {
     expect(parseConfig({ catalog_url: '/x', left: ['a'], right: [] })).toEqual({
-      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], route_order: [], map: [], toggles: [],
+      catalog_url: '/x', title: 'Lagebild', subtitle: '', left: ['a'], right: [], routes: [], route_order: [], map: [], toggles: [], left_name: '', right_name: '',
       theme: 'auto', info: true, roads: ['A59', 'A565', 'A562', 'A555', 'A3', 'A560', 'A61', 'A4'], radius_km: 25, link_close_s: 45,
     });
     expect(parseConfig({ catalog_url: '/x' }).left).toEqual([]);
+    expect(parseConfig({})).toMatchObject({ left_name: 'Bonn', right_name: 'Flughafen' });
   });
 
   it('lehnt left ab, wenn es keine Liste von Zeichenketten ist', () => {

@@ -27,7 +27,10 @@ export interface CardConfig {
   route_order: string[];
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];
-  /** Knöpfe in der Kopfzeile, die andere Kacheln einblenden. */
+  /** Namen der Kamerabereiche für ihre Überschrift, z. B. Bonn und Flughafen. */
+  left_name: string;
+  right_name: string;
+  /** Knöpfe in der Überschrift der Kameras, die andere Kacheln einblenden. */
   toggles: ToggleConfig[];
   /** auto folgt dem Hell-/Dunkelmodus von Home Assistant. */
   theme: 'auto' | 'light' | 'dark';
@@ -153,6 +156,8 @@ export function parseConfig(raw: unknown): CardConfig {
     route_order: routeOrderOf(c.route_order),
     map: mapList(c.map, c.catalog_url === undefined),
     toggles: toggleList(c.toggles, useDefaults),
+    left_name: typeof c.left_name === 'string' ? c.left_name : useDefaults ? 'Bonn' : '',
+    right_name: typeof c.right_name === 'string' ? c.right_name : useDefaults ? 'Flughafen' : '',
     theme: themeOf(c.theme),
     info: c.info !== false,
     roads: roadList(c.roads),

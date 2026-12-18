@@ -1134,6 +1134,8 @@ function ct(e) {
 		route_order: tt(t.route_order),
 		map: st(t.map, t.catalog_url === void 0),
 		toggles: nt(t.toggles, n),
+		left_name: typeof t.left_name == "string" ? t.left_name : n ? "Bonn" : "",
+		right_name: typeof t.right_name == "string" ? t.right_name : n ? "Flughafen" : "",
 		theme: it(t.theme),
 		info: t.info !== !1,
 		roads: at(t.roads),
@@ -14912,15 +14914,6 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
             <h2>${this.day}</h2>
             <div class="clock">${this.clock}</div>
           </div>
-          ${e.toggles.length > 0 ? P`<div class="tabs">
-                ${e.toggles.map((e) => P`<button
-                    class="tab toggle"
-                    aria-pressed=${this.activeToggle === e.name ? "true" : "false"}
-                    @click=${() => this.onToggleButton(e.name)}
-                  >
-                    ${e.name}
-                  </button>`)}
-              </div>` : F}
         </div>
       </header>
     `;
@@ -14991,9 +14984,17 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
 		let r = this.shown(t), i = (e) => this.sources?.get(e)?.kind === "link", a = r.filter(i), o = r.filter((e) => !i(e) && (!this.failedAt.has(e) || e === this.expandedId)), s = r.length - a.length - o.length, c = n && this.expandedId !== null ? o.indexOf(this.expandedId) : -1, l = lt(o.length), u = s > 0 ? {
 			cols: l.cols,
 			rows: Math.max(1, Math.ceil(o.length / l.cols))
-		} : l, d = Array.from({ length: Math.max(0, u.cols * u.rows - o.length) }), f = this.config?.link_close_s ?? 45;
+		} : l, d = Array.from({ length: Math.max(0, u.cols * u.rows - o.length) }), f = this.config?.link_close_s ?? 45, p = this.config, m = e === "left" ? p?.left_name ?? "" : p?.right_name ?? "", h = (p?.toggles ?? []).filter((t) => t[e] !== void 0), g = h.some((e) => e.name === this.activeToggle) ? this.activeToggle : null;
 		return P`
-      <div class="side ${e}">
+      <section class="card side ${e}">
+        <div class="hd"><h2>${h.length === 0 && m !== "" ? `Kameras · ${m}` : "Kameras"}</h2><span class="r">${h.length > 0 ? P`<span class="tabs">
+            <button class="tab base" aria-pressed=${g === null ? "true" : "false"} @click=${() => g !== null && this.onToggleButton(g)}>
+              ${m || "Standard"}
+            </button>
+            ${h.map((e) => P`<button class="tab toggle" aria-pressed=${g === e.name ? "true" : "false"} @click=${() => this.onToggleButton(e.name)}>
+                ${e.name}
+              </button>`)}
+          </span>` : F}</span></div>
         <div class="grid" style="--cols: ${u.cols}; --rows: ${u.rows}">
           ${o.map((e, t) => {
 			let n = this.sources?.get(e), r = (t === c && n?.live !== void 0 ? this.sources?.get(n.live) : void 0) ?? n;
@@ -15011,7 +15012,7 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
         ${a.length > 0 ? P`<div class="links">
               ${a.map((e) => P`<tc-tile compact .source=${this.sources?.get(e)} .linkCloseS=${f}></tc-tile>`)}
             </div>` : F}
-      </div>
+      </section>
     `;
 	}
 	renderMid(e) {
@@ -15116,7 +15117,7 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 22px;
+      min-height: 28px;
     }
     .hd .r {
       margin-left: auto;
@@ -15373,18 +15374,20 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
       gap: 12px;
       min-height: 0;
     }
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
+    .side.card {
+      /* Eine vergrößerte Kachel legt sich über die ganze Mitte, nicht nur über ihre Karte. */
+      position: static;
+    }
+    .side tc-tile {
+      border-radius: 10px;
     }
     .side .grid {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
       min-height: 0;
     }
     .links {

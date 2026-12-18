@@ -38,7 +38,9 @@ title: Lagebild
 subtitle: Bonn · Beuel
 left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
-toggles:                               # Knöpfe in der Kopfzeile, blenden andere Kacheln ein
+left_name: Bonn                        # Überschrift der Kamerabereiche
+right_name: Flughafen
+toggles:                               # Knöpfe in der Überschrift der Kameras, blenden andere Kacheln ein
   - name: Köln
     right: [koeln-08, koeln-20, koeln-09, koeln-10, koeln-13, koeln-19, koeln-07, koeln-21]
 map: [verkehr-nrw-bonn, verkehr-nrw-koeln-bonn]   # Antippen wechselt die Karte; waze-bonn und waze-koeln-bonn gibt es auch

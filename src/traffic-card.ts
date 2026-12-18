@@ -172,7 +172,7 @@ export class TrafficCard extends LitElement {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 22px;
+      min-height: 28px;
     }
     .hd .r {
       margin-left: auto;
@@ -429,18 +429,20 @@ export class TrafficCard extends LitElement {
       gap: 12px;
       min-height: 0;
     }
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
+    .side.card {
+      /* Eine vergrößerte Kachel legt sich über die ganze Mitte, nicht nur über ihre Karte. */
+      position: static;
+    }
+    .side tc-tile {
+      border-radius: 10px;
     }
     .side .grid {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
       min-height: 0;
     }
     .links {
@@ -875,19 +877,6 @@ export class TrafficCard extends LitElement {
             <h2>${this.day}</h2>
             <div class="clock">${this.clock}</div>
           </div>
-          ${config.toggles.length > 0
-            ? html`<div class="tabs">
-                ${config.toggles.map(
-                  (t) => html`<button
-                    class="tab toggle"
-                    aria-pressed=${this.activeToggle === t.name ? 'true' : 'false'}
-                    @click=${() => this.onToggleButton(t.name)}
-                  >
-                    ${t.name}
-                  </button>`,
-                )}
-              </div>`
-            : nothing}
         </div>
       </header>
     `;
@@ -1000,8 +989,27 @@ export class TrafficCard extends LitElement {
     const grid = hidden > 0 ? { cols: base.cols, rows: Math.max(1, Math.ceil(media.length / base.cols)) } : base;
     const empty = Array.from({ length: Math.max(0, grid.cols * grid.rows - media.length) });
     const linkClose = this.config?.link_close_s ?? 45;
+    const config = this.config;
+    const sideName = name === 'left' ? config?.left_name ?? '' : config?.right_name ?? '';
+    const toggles = (config?.toggles ?? []).filter((t) => t[name] !== undefined);
+    const active = toggles.some((t) => t.name === this.activeToggle) ? this.activeToggle : null;
+    const title = toggles.length === 0 && sideName !== '' ? `Kameras · ${sideName}` : 'Kameras';
+    const tabs =
+      toggles.length > 0
+        ? html`<span class="tabs">
+            <button class="tab base" aria-pressed=${active === null ? 'true' : 'false'} @click=${() => active !== null && this.onToggleButton(active)}>
+              ${sideName || 'Standard'}
+            </button>
+            ${toggles.map(
+              (t) => html`<button class="tab toggle" aria-pressed=${active === t.name ? 'true' : 'false'} @click=${() => this.onToggleButton(t.name)}>
+                ${t.name}
+              </button>`,
+            )}
+          </span>`
+        : nothing;
     return html`
-      <div class="side ${name}">
+      <section class="card side ${name}">
+        <div class="hd"><h2>${title}</h2><span class="r">${tabs}</span></div>
         <div class="grid" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
           ${media.map((id, index) => {
             const own = this.sources?.get(id);
@@ -1023,7 +1031,7 @@ export class TrafficCard extends LitElement {
               ${links.map((id) => html`<tc-tile compact .source=${this.sources?.get(id)} .linkCloseS=${linkClose}></tc-tile>`)}
             </div>`
           : nothing}
-      </div>
+      </section>
     `;
   }
 
