@@ -15909,7 +15909,7 @@ function Td(e) {
 var Ed = window;
 Ed.customCards = Ed.customCards ?? [], Ed.customCards.some((e) => e.type === "traffic-card") || Ed.customCards.push({
 	type: "traffic-card",
-	name: "Traffic Card",
+	name: "ha-traffic-card",
 	description: "Verkehrs-Lagebild aus Webcams und Streams für das Wandpanel"
 });
 export { $ as TrafficCard };

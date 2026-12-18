@@ -1337,7 +1337,7 @@ registry.customCards = registry.customCards ?? [];
 if (!registry.customCards.some((c) => c.type === 'traffic-card')) {
   registry.customCards.push({
     type: 'traffic-card',
-    name: 'Traffic Card',
+    name: 'ha-traffic-card',
     description: 'Verkehrs-Lagebild aus Webcams und Streams für das Wandpanel',
   });
 }
