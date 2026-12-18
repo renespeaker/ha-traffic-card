@@ -95,11 +95,23 @@ Abfahrtsempfehlung: Mit `arrive: '08:00'` an einer Strecke zeigt die Karte die s
 
 Gesamtlage: In der Kopfzeile steht „Lage ruhig“, „angespannt“ oder „kritisch“ mit dem Auslöser. Gelb machen erhöhte Fahrzeiten und Autobahnwarnungen, Rot stark erhöhte Fahrzeiten. Dauerhafte Sperrungen zählen nicht.
 
+Losfahren: Mit `arrive` nennst du je Strecke die Uhrzeit, zu der du ankommen willst. Die Kachel zeigt dann „los bis 07:43“ (Ankunft minus aktuelle Fahrzeit). Bei selbst gefundenen Waze-Strecken gilt das nur montags bis freitags, bei eigenen `routes:` mit `weekdays: true` ebenso.
+
+```yaml
+arrive:
+  Schule: '07:55'
+  KiTa: '08:15'
+```
+
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 
 ## 4. Meldungen und Erscheinungsbild
 
 Unten steht ein Band mit den Autobahnen aus `roads:` und ihrer Lage aus den Meldungen der Autobahn GmbH (`verkehr.autobahn.de`): „frei“, „Meldung“, „zähfließend“, „Stau“ oder „gesperrt“, darunter die Meldungen selbst, alle fünf Minuten neu, ohne Schlüssel. Es zählen nur Meldungen im Umkreis von `radius_km` um den Standort aus Home Assistant (Einstellungen → System → Allgemein). Bundesstraßen liefert diese Schnittstelle nicht. Antwortet die Quelle nicht, steht dort „nicht erreichbar“.
+
+Darunter stehen bis zu zwei geplante Baustellen oder Sperrungen, die in den nächsten sieben Tagen beginnen, mit Beginn und Ende (einmal je halbe Stunde neu).
+
+Rechts im Kopf steht der Rheinpegel aus PEGELONLINE (`pegelonline.wsv.de`, ohne Schlüssel, alle 15 Minuten neu) mit Pfeil, wenn er in drei Stunden um mehr als 5 cm steigt oder fällt. Über dem mittleren Hochwasser wird er blau.
 
 ```yaml
 type: custom:traffic-card
@@ -108,6 +120,8 @@ info: true             # false blendet das Meldungsband aus und ruft nichts ab
 roads: [A59, A565, A562, A555, A3, A560, A61, A4]
 radius_km: 25          # Umkreis um den Standort aus Home Assistant
 link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
+river: BONN            # Pegel aus PEGELONLINE, false blendet ihn aus
+river_name: Rhein · Bonn
 ```
 
 ## 5. Katalogformat

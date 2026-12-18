@@ -45,6 +45,8 @@ export interface DiscoveredRoute {
   via: string;
   entities: string[];
   arrive: string;
+  /** Ankunftszeit gilt nur montags bis freitags. */
+  weekdays?: boolean;
 }
 
 const SHORT_NAMES: Record<string, string> = { 'bn hbf': 'Bonn Hauptbahnhof', 'bonn hbf': 'Bonn Hauptbahnhof' };

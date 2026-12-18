@@ -7,6 +7,8 @@ import { loadNotices, nearNotices, roadStates, type Notice } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
 import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
+import { loadPlanned, nearPlanned, plannedLabel, type Planned } from './planned';
+import { loadRiver, riverLabel, type River } from './river';
 import { KEEP_MS, addSample, laterHint, parseHistory, routeRoads, trendOf, type Sample } from './trend';
 import './tile';
 
@@ -22,6 +24,9 @@ const MAX_NOTICES = 4;
 const TOGGLE_KEY = 'traffic-card-toggle';
 /** So lange bleibt eine Kachel ohne Bild ausgeblendet, danach versucht sie es neu. */
 const HIDE_MS = 300_000;
+const RIVER_MS = 900_000;
+const PLANNED_EVERY = 6;
+const MAX_PLANNED = 2;
 const ROAD_RANK = ['frei', 'meldung', 'zaeh', 'stau', 'gesperrt'];
 const TREND_ARROW = { up: '↗', down: '↘', flat: '→' } as const;
 const TREND_TITLE = { up: 'wird länger', down: 'wird kürzer', flat: 'bleibt gleich' } as const;
@@ -63,6 +68,11 @@ export class TrafficCard extends LitElement {
   /** undefined, solange der erste Abruf läuft. */
   @state() private notices?: Notice[] | null;
   private infoTimer?: ReturnType<typeof setInterval>;
+  /** Geplante Sperrungen der nächsten Tage; undefined beim Laden, null ohne Verbindung. */
+  @state() private planned?: Planned[] | null;
+  private plannedRun = 0;
+  @state() private river?: River | null;
+  private riverTimer?: ReturnType<typeof setInterval>;
   /** Übliche Fahrzeit je Sensor für die laufende Stunde, aus dem Verlauf von Home Assistant. */
   @state() private usual = new Map<string, number>();
   private usualTimer?: ReturnType<typeof setInterval>;
@@ -104,6 +114,7 @@ export class TrafficCard extends LitElement {
       --good: #1e9e7a;
       --warn: #c98a00;
       --bad: #d64545;
+      --rain: #3d8fe6;
       --cam: #0b1015;
       display: block;
       position: relative;
@@ -122,6 +133,7 @@ export class TrafficCard extends LitElement {
       --good: #5fd4b1;
       --warn: #f2b544;
       --bad: #ff6b6b;
+      --rain: #6cb6ff;
     }
     * {
       box-sizing: border-box;
@@ -135,7 +147,7 @@ export class TrafficCard extends LitElement {
       padding: 16px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 112px 138px minmax(0, 1fr) 128px;
+      grid-template-rows: 112px 138px minmax(0, 1fr) 148px;
       gap: 12px;
       background: var(--bg);
       color: var(--text);
@@ -269,6 +281,29 @@ export class TrafficCard extends LitElement {
     }
     .now .when {
       flex: 1;
+    }
+    .river {
+      padding-right: 18px;
+      border-right: 1.5px solid var(--line);
+    }
+    .river .rv {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+    .river .trend {
+      font-size: 18px;
+    }
+    .river .trend.up,
+    .river.high .rv {
+      color: var(--rain);
+    }
+    .river .trend.down {
+      color: var(--muted);
     }
     .now h2 {
       font-size: 11px;
@@ -557,6 +592,20 @@ export class TrafficCard extends LitElement {
     .fline.warning::before {
       color: var(--bad);
     }
+    .fline.plan {
+      color: var(--muted);
+    }
+    .fline.plan::before {
+      content: 'geplant';
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--inner);
+      color: var(--muted);
+    }
     .fsub,
     .fnone {
       color: var(--muted);
@@ -578,9 +627,13 @@ export class TrafficCard extends LitElement {
     this.mapIndex = 0;
     this.usualState = 'idle';
     this.usual = new Map();
+    this.plannedRun = 0;
     this.applyTheme();
     this.updateTravel();
-    if (this.isConnected) this.startInfo();
+    if (this.isConnected) {
+      this.startInfo();
+      this.startRiver();
+    }
     this.setExpanded(null);
     if (this.isConnected) this.load();
   }
@@ -612,6 +665,7 @@ export class TrafficCard extends LitElement {
     this.measure();
     if (this.config) this.load();
     this.startInfo();
+    this.startRiver();
   }
 
   override disconnectedCallback(): void {
@@ -623,9 +677,11 @@ export class TrafficCard extends LitElement {
     clearInterval(this.clockTimer);
     clearInterval(this.infoTimer);
     clearInterval(this.usualTimer);
-    this.infoTimer = this.usualTimer = undefined;
+    clearInterval(this.riverTimer);
+    this.infoTimer = this.usualTimer = this.riverTimer = undefined;
     this.usualState = 'idle';
     this.infoRun++;
+    this.plannedRun = 0;
     this.retryTimer = this.expandTimer = this.clockTimer = undefined;
     window.removeEventListener('resize', this.onResize);
     this.resizeObserver?.disconnect();
@@ -755,12 +811,36 @@ export class TrafficCard extends LitElement {
     this.infoTimer = setInterval(() => void this.refreshInfo(), INFO_MS);
   }
 
+  private startRiver(): void {
+    clearInterval(this.riverTimer);
+    this.riverTimer = undefined;
+    const station = this.config?.river;
+    if (!station) {
+      this.river = undefined;
+      return;
+    }
+    const refresh = async () => {
+      const river = await loadRiver((url) => fetch(url, { cache: 'no-store' }), station);
+      if (this.config?.river === station) this.river = river;
+    };
+    void refresh();
+    this.riverTimer = setInterval(() => void refresh(), RIVER_MS);
+  }
+
   private async refreshInfo(): Promise<void> {
     const config = this.config;
     if (!config) return;
     const run = ++this.infoRun;
-    const notices = await loadNotices((url) => fetch(url, { cache: 'no-store' }), config.roads);
-    if (run === this.infoRun) this.notices = notices;
+    const fetchFn = (url: string) => fetch(url, { cache: 'no-store' });
+    // Geplantes ändert sich selten: nur bei jedem sechsten Abruf, also halbstündlich.
+    const withPlanned = this.plannedRun++ % PLANNED_EVERY === 0;
+    const [notices, planned] = await Promise.all([
+      loadNotices(fetchFn, config.roads),
+      withPlanned ? loadPlanned(fetchFn, config.roads, Date.now()) : Promise.resolve(undefined),
+    ]);
+    if (run !== this.infoRun) return;
+    this.notices = notices;
+    if (planned !== undefined) this.planned = planned;
   }
 
   /** Standort aus Home Assistant (Einstellungen → System → Allgemein). */
@@ -796,10 +876,15 @@ export class TrafficCard extends LitElement {
                 ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
               </div>
               ${notices.length > MAX_NOTICES ? html`<div class="fsub">+${notices.length - MAX_NOTICES} weitere</div>` : nothing}`;
+    const planned = this.planned ? nearPlanned(this.planned, this.home(), config.radius_km).slice(0, MAX_PLANNED) : [];
+    const next =
+      planned.length > 0
+        ? html`<div class="flines planned">${planned.map((p) => html`<div class="fline plan">${plannedLabel(p)}</div>`)}</div>`
+        : nothing;
     return html`<section class="card info">
       <div class="field meldungen">
         <div class="hd"><h2>Autobahnen in der Nähe</h2><span class="r">Umkreis ${config.radius_km} km</span></div>
-        ${roads}${body}
+        ${roads}${body}${next}
       </div>
     </section>`;
   }
@@ -807,7 +892,13 @@ export class TrafficCard extends LitElement {
   private updateTravel(): void {
     const states = (this._hass as { states?: EntityStates } | undefined)?.states;
     const configured = this.config?.routes ?? [];
-    const routes = (configured.length > 0 ? configured : this.config ? discoverRoutes(states, this.config.route_order) : []).slice(0, MAX_ROUTES);
+    const arrive = Object.fromEntries(Object.entries(this.config?.arrive ?? {}).map(([k, v]) => [k.trim().toLowerCase(), v]));
+    const found = this.config ? discoverRoutes(states, this.config.route_order) : [];
+    const withArrive = found.map((r) => {
+      const time = arrive[r.name.toLowerCase()];
+      return time ? { ...r, arrive: time, weekdays: true } : r;
+    });
+    const routes = (configured.length > 0 ? configured : withArrive).slice(0, MAX_ROUTES);
     const routeKey = JSON.stringify(routes);
     if (routeKey !== this.routeKey) {
       this.routeKey = routeKey;
@@ -874,6 +965,16 @@ export class TrafficCard extends LitElement {
           <div class="sub">${sub}</div>
         </div>
         <div class="now">
+          ${this.river
+            ? html`<div class="river ${this.river.state === 'high' ? 'high' : ''}">
+                <h2>${config.river_name}</h2>
+                <div class="rv">
+                  ${riverLabel(this.river.cm)}${this.river.trend
+                    ? html`<i class="trend ${this.river.trend}">${TREND_ARROW[this.river.trend]}</i>`
+                    : nothing}
+                </div>
+              </div>`
+            : nothing}
           <div class="when">
             <h2>${this.day}</h2>
             <div class="clock">${this.clock}</div>
@@ -908,7 +1009,10 @@ export class TrafficCard extends LitElement {
           const has = s !== undefined && s.minutes !== null;
           const spread = has && s.count > 1 && s.min !== s.max ? `${s.min}–${s.max}` : '';
           const { usual, compared } = this.compareRoute(route, s);
-          const leave = has && route.arrive !== '' ? leaveBy(route.arrive, s.minutes as number, new Date()) : null;
+          const today = new Date(now);
+          const workday = today.getDay() >= 1 && today.getDay() <= 5;
+          const leave =
+            has && route.arrive !== '' && (!route.weekdays || workday) ? leaveBy(route.arrive, s.minutes as number, today) : null;
           return html`
             <div class="route ${hit ? `hit ${hit.level}` : ''}">
               <div class="rhead">
