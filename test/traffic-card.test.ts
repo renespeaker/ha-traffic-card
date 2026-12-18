@@ -27,6 +27,8 @@ async function mount(config: Record<string, unknown>): Promise<TrafficCard> {
 }
 
 const side = (el: TrafficCard, name: 'left' | 'right') => el.shadowRoot!.querySelector(`.side.${name}`)!;
+const grid = (el: TrafficCard, name: 'left' | 'right') => el.shadowRoot!.querySelector(`.side.${name} .grid`)!;
+const statCalls = (fn: { mock: { calls: unknown[][] } }) => fn.mock.calls.filter((c) => (c[0] as { type?: string }).type === 'recorder/statistics_during_period');
 const tiles = (el: TrafficCard, name: 'left' | 'right') => [...side(el, name).querySelectorAll<TcTile>('tc-tile')];
 const text = (el: TrafficCard) => el.shadowRoot!.textContent ?? '';
 
@@ -45,12 +47,12 @@ describe('traffic-card', () => {
 
   it('zeigt wenige Kacheln groß in einer Spalte und füllt nur die angefangene Aufteilung mit leeren Plätzen', async () => {
     const el = await mount({ left: ['a', 'b'], right: ['a', 'b', 'c', 'd', 'a'] });
-    expect(side(el, 'left').getAttribute('style')).toContain('--cols: 1');
+    expect(grid(el, 'left').getAttribute('style')).toContain('--cols: 1');
     expect(side(el, 'left').querySelectorAll('.slot')).toHaveLength(3);
     expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(['a', 'b']);
     expect(side(el, 'left').querySelectorAll('.slot.empty')).toHaveLength(1);
-    expect(side(el, 'right').getAttribute('style')).toContain('--cols: 2');
-    expect(side(el, 'right').getAttribute('style')).toContain('--rows: 3');
+    expect(grid(el, 'right').getAttribute('style')).toContain('--cols: 2');
+    expect(grid(el, 'right').getAttribute('style')).toContain('--rows: 3');
     expect(side(el, 'right').querySelectorAll('.slot.empty')).toHaveLength(1);
   });
 
@@ -178,14 +180,14 @@ describe('traffic-card', () => {
       expect(route.textContent!.replace(/\s+/g, ' ')).toContain('+8 min');
       expect(route.textContent).toContain('üblich 27');
       expect(route.querySelector('.rdiff')!.classList.contains('warn')).toBe(true);
-      expect(callWS).toHaveBeenCalledTimes(1);
-      expect(callWS.mock.calls[0][0]).toMatchObject({ type: 'recorder/statistics_during_period', statistic_ids: ['sensor.a'], period: 'hour', types: ['mean'] });
+      expect(statCalls(callWS)).toHaveLength(1);
+      expect(statCalls(callWS)[0][0]).toMatchObject({ type: 'recorder/statistics_during_period', statistic_ids: ['sensor.a'], period: 'hour', types: ['mean'] });
 
       el.hass = { states: { 'sensor.a': { state: '36' } }, callWS };
       await settle(el);
-      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(statCalls(callWS)).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(3_600_000);
-      expect(callWS).toHaveBeenCalledTimes(2);
+      expect(statCalls(callWS)).toHaveLength(2);
     });
 
     it('holt das Übliche auch, wenn Home Assistant seine Daten schon vor dem Einhängen übergibt', async () => {
@@ -195,7 +197,7 @@ describe('traffic-card', () => {
       el.hass = { states: {}, callWS };
       document.body.appendChild(el);
       await settle(el);
-      expect(callWS).toHaveBeenCalledTimes(1);
+      expect(statCalls(callWS)).toHaveLength(1);
     });
 
     it('zeigt keinen Vergleich, wenn der Verlauf fehlt oder die Abfrage scheitert', async () => {
@@ -276,6 +278,52 @@ describe('traffic-card', () => {
       const el = await mount({ left: ['a'] });
       expect(centerTile(el)).toBeNull();
       expect(text(el)).toContain('Verkehrslage folgt');
+    });
+  });
+
+  describe('Feinschliff', () => {
+    it('blendet eine Kachel ohne Bild aus und versucht es nach fünf Minuten neu', async () => {
+      const el = await mount({ left: ['a', 'b', 'c'] });
+      tiles(el, 'left')[1].shadowRoot!.querySelector<HTMLImageElement>('img.loader')!.dispatchEvent(new Event('error'));
+      await settle(el);
+      expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(['a', 'c']);
+      expect(side(el, 'left').querySelectorAll('.slot.empty')).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(310_000);
+      await el.updateComplete;
+      expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('zeigt Verknüpfungen als schmalen Knopf unter den Kacheln', async () => {
+      fetchMock.mockImplementation(async () => okResponse({ version: 1, sources: [...catalog.sources, { id: 'l', name: 'Stadtkameras', group: 'G', kind: 'link', url: 'https://example.org/', access: 'direct' }] }));
+      const el = await mount({ left: ['l', 'a'] });
+      expect([...grid(el, 'left').querySelectorAll<TcTile>('tc-tile')].map((t) => t.source?.id)).toEqual(['a']);
+      const link = side(el, 'left').querySelector<TcTile>('.links tc-tile')!;
+      expect(link.compact).toBe(true);
+      expect(link.shadowRoot!.textContent).toContain('öffnen');
+    });
+
+    it('zeigt die Tendenz gegenüber vor 15 Minuten', async () => {
+      vi.setSystemTime(new Date(2026, 11, 7, 8, 10));
+      const callWS = vi.fn(async (m: { type: string }) =>
+        m.type === 'history/history_during_period' ? { 'sensor.a': [{ s: '20', lu: (Date.now() - 20 * 60_000) / 1000 }] } : {},
+      );
+      const el = await mount({ routes: [{ name: 'R', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: '26' } }, callWS };
+      await settle(el);
+      el.hass = { states: { 'sensor.a': { state: '26' } }, callWS };
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.trend')!.classList.contains('up')).toBe(true);
+    });
+
+    it('markiert eine Strecke, deren Autobahn eine Meldung hat', async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        okResponse(url.includes('/warning') && url.includes('A59') ? { warning: [{ title: 'A59 | Köln - Bonn', subtitle: ' Stau', future: false }] } : url.includes('autobahn') ? {} : catalog),
+      );
+      const el = await mount({ info: true, roads: ['A59'], routes: [{ name: 'R', via: 'A59', entities: ['sensor.a'] }, { name: 'S', via: 'Brücke', entities: ['sensor.b'] }] });
+      const routes = el.shadowRoot!.querySelectorAll('.route');
+      expect(routes[0].classList.contains('hit')).toBe(true);
+      expect(routes[0].querySelector('.ralert')!.textContent).toContain('A59');
+      expect(routes[1].classList.contains('hit')).toBe(false);
     });
   });
 
