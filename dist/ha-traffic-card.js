@@ -1314,12 +1314,12 @@ function Mt(e) {
 function Nt(e, t = []) {
 	let n = [];
 	for (let [t, r] of Object.entries(e ?? {})) {
-		let e = r?.attributes ?? {};
-		if (!t.startsWith("sensor.") || typeof e.attribution != "string" || !/waze/i.test(e.attribution)) continue;
-		let i = typeof e.friendly_name == "string" && e.friendly_name.trim() !== "" ? e.friendly_name.trim() : t;
+		let e = r?.attributes ?? {}, i = typeof e.attribution == "string" && /waze/i.test(e.attribution);
+		if (!t.startsWith("sensor.") || !(i || /waze/i.test(t))) continue;
+		let a = typeof e.friendly_name == "string" && e.friendly_name.trim() !== "" ? e.friendly_name.trim() : t;
 		n.push({
-			key: i,
-			name: Mt(i),
+			key: a,
+			name: Mt(a),
 			via: typeof e.route == "string" ? e.route : "",
 			entities: [t],
 			arrive: ""

@@ -30,6 +30,9 @@ describe('discoverRoutes', () => {
   });
 
   it('nimmt die Kennung als Namen, wenn der Sensor keinen hat, und kommt ohne Daten aus', () => {
+    expect(discoverRoutes({ 'sensor.umgebung_waze_home_buero': { state: 'unavailable', attributes: { friendly_name: 'Umgebung Waze Home Büro' } } }).map((r) => r.entities)).toEqual([
+      ['sensor.umgebung_waze_home_buero'],
+    ]);
     expect(discoverRoutes({ 'sensor.x': { state: '5', attributes: { attribution: 'Powered by Waze' } } })).toEqual([
       { name: 'sensor.x', via: '', entities: ['sensor.x'], arrive: '' },
     ]);
