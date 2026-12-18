@@ -445,14 +445,15 @@ export class TrafficCard extends LitElement {
       gap: 10px;
       min-height: 0;
     }
-    .links {
+    .hd .r {
       display: flex;
-      gap: 12px;
+      align-items: center;
+      gap: 5px;
     }
-    .links tc-tile {
-      flex: 1;
-      height: 46px;
-      border-radius: 10px;
+    .hd tc-tile[compact] {
+      width: auto;
+      height: 28px;
+      border-radius: 999px;
     }
     .slot {
       min-width: 0;
@@ -1009,7 +1010,12 @@ export class TrafficCard extends LitElement {
         : nothing;
     return html`
       <section class="card side ${name}">
-        <div class="hd"><h2>${title}</h2><span class="r">${tabs}</span></div>
+        <div class="hd">
+          <h2>${title}</h2>
+          <span class="r"
+            >${links.map((id) => html`<tc-tile compact .source=${this.sources?.get(id)} .linkCloseS=${linkClose}></tc-tile>`)}${tabs}</span
+          >
+        </div>
         <div class="grid" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
           ${media.map((id, index) => {
             const own = this.sources?.get(id);
@@ -1026,11 +1032,6 @@ export class TrafficCard extends LitElement {
           })}
           ${empty.map(() => html`<div class="slot empty"></div>`)}
         </div>
-        ${links.length > 0
-          ? html`<div class="links">
-              ${links.map((id) => html`<tc-tile compact .source=${this.sources?.get(id)} .linkCloseS=${linkClose}></tc-tile>`)}
-            </div>`
-          : nothing}
       </section>
     `;
   }

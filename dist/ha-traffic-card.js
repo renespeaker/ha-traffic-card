@@ -14517,7 +14517,7 @@ var yu, bu = 1e4, xu = 3e4, Su = 6e4, Cu = (yu = class extends Oe {
       <div class="bar">
         <span class="name">${e.name}</span>
         ${e.kind === "hls" ? P`<span class="live">LIVE</span>` : this.staleMin === null ? P`<span>${vu(e.interval_s)}</span>` : P`<span class="old">vor ${this.staleMin} min</span>`}
-        ${e.kind === "link" ? P`<span class="open">${this.linkState === "open" ? "geöffnet" : this.linkState === "blocked" ? "Pop-up blockiert" : "öffnen ↗"}</span>` : F}
+        ${e.kind === "link" ? P`<span class="open">${this.linkState === "open" ? "geöffnet" : this.linkState === "blocked" ? "Pop-up blockiert" : "↗"}</span>` : F}
       </div>
       ${e.interactive && e.kind === "embed" && !t ? P`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>` : P`<div class="hit" @click=${e.kind === "link" && !t ? this.openLink : this.toggle}></div>`}
     `;
@@ -14605,28 +14605,34 @@ var yu, bu = 1e4, xu = 3e4, Su = 6e4, Cu = (yu = class extends Oe {
       display: none;
     }
     :host([compact]) {
-      background: var(--card, #fff);
+      display: inline-block;
+      position: relative;
+      height: 28px;
+      background: transparent;
       color: var(--text, #16202a);
       border: 1.5px solid var(--border, #b5c0ca);
-      border-radius: 10px;
+      border-radius: 999px;
     }
     :host([compact]) .note {
       display: none;
     }
     :host([compact]) .bar {
-      inset: 0 14px;
+      position: static;
+      height: 100%;
+      padding: 0 11px;
       align-items: center;
+      gap: 5px;
       color: inherit;
     }
     :host([compact]) .bar > span {
       background: none;
       padding: 0;
-      font-size: 14px;
+      font-size: 12px;
+      font-weight: 600;
     }
     :host([compact]) .bar > span.open {
       display: inline;
       color: var(--muted, #55626e);
-      font-size: 13px;
     }
     .bar > span:empty {
       display: none;
@@ -14984,17 +14990,22 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
 		let r = this.shown(t), i = (e) => this.sources?.get(e)?.kind === "link", a = r.filter(i), o = r.filter((e) => !i(e) && (!this.failedAt.has(e) || e === this.expandedId)), s = r.length - a.length - o.length, c = n && this.expandedId !== null ? o.indexOf(this.expandedId) : -1, l = lt(o.length), u = s > 0 ? {
 			cols: l.cols,
 			rows: Math.max(1, Math.ceil(o.length / l.cols))
-		} : l, d = Array.from({ length: Math.max(0, u.cols * u.rows - o.length) }), f = this.config?.link_close_s ?? 45, p = this.config, m = e === "left" ? p?.left_name ?? "" : p?.right_name ?? "", h = (p?.toggles ?? []).filter((t) => t[e] !== void 0), g = h.some((e) => e.name === this.activeToggle) ? this.activeToggle : null;
-		return P`
-      <section class="card side ${e}">
-        <div class="hd"><h2>${h.length === 0 && m !== "" ? `Kameras · ${m}` : "Kameras"}</h2><span class="r">${h.length > 0 ? P`<span class="tabs">
+		} : l, d = Array.from({ length: Math.max(0, u.cols * u.rows - o.length) }), f = this.config?.link_close_s ?? 45, p = this.config, m = e === "left" ? p?.left_name ?? "" : p?.right_name ?? "", h = (p?.toggles ?? []).filter((t) => t[e] !== void 0), g = h.some((e) => e.name === this.activeToggle) ? this.activeToggle : null, _ = h.length === 0 && m !== "" ? `Kameras · ${m}` : "Kameras", v = h.length > 0 ? P`<span class="tabs">
             <button class="tab base" aria-pressed=${g === null ? "true" : "false"} @click=${() => g !== null && this.onToggleButton(g)}>
               ${m || "Standard"}
             </button>
             ${h.map((e) => P`<button class="tab toggle" aria-pressed=${g === e.name ? "true" : "false"} @click=${() => this.onToggleButton(e.name)}>
                 ${e.name}
               </button>`)}
-          </span>` : F}</span></div>
+          </span>` : F;
+		return P`
+      <section class="card side ${e}">
+        <div class="hd">
+          <h2>${_}</h2>
+          <span class="r"
+            >${a.map((e) => P`<tc-tile compact .source=${this.sources?.get(e)} .linkCloseS=${f}></tc-tile>`)}${v}</span
+          >
+        </div>
         <div class="grid" style="--cols: ${u.cols}; --rows: ${u.rows}">
           ${o.map((e, t) => {
 			let n = this.sources?.get(e), r = (t === c && n?.live !== void 0 ? this.sources?.get(n.live) : void 0) ?? n;
@@ -15009,9 +15020,6 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
 		})}
           ${d.map(() => P`<div class="slot empty"></div>`)}
         </div>
-        ${a.length > 0 ? P`<div class="links">
-              ${a.map((e) => P`<tc-tile compact .source=${this.sources?.get(e)} .linkCloseS=${f}></tc-tile>`)}
-            </div>` : F}
       </section>
     `;
 	}
@@ -15390,14 +15398,15 @@ var Bu = new Intl.DateTimeFormat("de-DE", {
       gap: 10px;
       min-height: 0;
     }
-    .links {
+    .hd .r {
       display: flex;
-      gap: 12px;
+      align-items: center;
+      gap: 5px;
     }
-    .links tc-tile {
-      flex: 1;
-      height: 46px;
-      border-radius: 10px;
+    .hd tc-tile[compact] {
+      width: auto;
+      height: 28px;
+      border-radius: 999px;
     }
     .slot {
       min-width: 0;
