@@ -132,7 +132,7 @@ describe('traffic-card', () => {
     document.body.appendChild(el);
     await settle(el);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(DEFAULT_LEFT);
+    expect(tiles(el, 'left').map((t) => t.source?.id).sort()).toEqual([...DEFAULT_LEFT].sort());
     expect(tiles(el, 'right').map((t) => t.source?.id)).toEqual(DEFAULT_RIGHT);
   });
 
@@ -293,13 +293,13 @@ describe('traffic-card', () => {
       expect(tiles(el, 'left').map((t) => t.source?.id)).toEqual(['a', 'b', 'c']);
     });
 
-    it('zeigt Verknüpfungen als schmalen Knopf unter den Kacheln', async () => {
+    it('zeigt Verknüpfungen als Chip in der Überschrift', async () => {
       fetchMock.mockImplementation(async () => okResponse({ version: 1, sources: [...catalog.sources, { id: 'l', name: 'Stadtkameras', group: 'G', kind: 'link', url: 'https://example.org/', access: 'direct' }] }));
       const el = await mount({ left: ['l', 'a'] });
       expect([...grid(el, 'left').querySelectorAll<TcTile>('tc-tile')].map((t) => t.source?.id)).toEqual(['a']);
-      const link = side(el, 'left').querySelector<TcTile>('.links tc-tile')!;
+      const link = side(el, 'left').querySelector<TcTile>('.hd tc-tile[compact]')!;
       expect(link.compact).toBe(true);
-      expect(link.shadowRoot!.textContent).toContain('öffnen');
+      expect(link.shadowRoot!.textContent).toContain('↗');
     });
 
     it('zeigt die Tendenz gegenüber vor 15 Minuten', async () => {

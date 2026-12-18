@@ -124,28 +124,34 @@ export class TcTile extends LitElement {
       display: none;
     }
     :host([compact]) {
-      background: var(--card, #fff);
+      display: inline-block;
+      position: relative;
+      height: 28px;
+      background: transparent;
       color: var(--text, #16202a);
       border: 1.5px solid var(--border, #b5c0ca);
-      border-radius: 10px;
+      border-radius: 999px;
     }
     :host([compact]) .note {
       display: none;
     }
     :host([compact]) .bar {
-      inset: 0 14px;
+      position: static;
+      height: 100%;
+      padding: 0 11px;
       align-items: center;
+      gap: 5px;
       color: inherit;
     }
     :host([compact]) .bar > span {
       background: none;
       padding: 0;
-      font-size: 14px;
+      font-size: 12px;
+      font-weight: 600;
     }
     :host([compact]) .bar > span.open {
       display: inline;
       color: var(--muted, #55626e);
-      font-size: 13px;
     }
     .bar > span:empty {
       display: none;
@@ -383,7 +389,7 @@ export class TcTile extends LitElement {
           : this.staleMin !== null
             ? html`<span class="old">vor ${this.staleMin} min</span>`
             : html`<span>${intervalLabel(src.interval_s)}</span>`}
-        ${src.kind === 'link' ? html`<span class="open">${this.linkState === 'open' ? 'geöffnet' : this.linkState === 'blocked' ? 'Pop-up blockiert' : 'öffnen ↗'}</span>` : nothing}
+        ${src.kind === 'link' ? html`<span class="open">${this.linkState === 'open' ? 'geöffnet' : this.linkState === 'blocked' ? 'Pop-up blockiert' : '↗'}</span>` : nothing}
       </div>
       ${src.interactive && src.kind === 'embed' && !blocked
         ? html`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>`
