@@ -14471,10 +14471,10 @@ var lu, uu = 1e4, du = 3e4, fu = 6e4, pu = (lu = class extends Oe {
       display: block;
       position: relative;
       overflow: hidden;
-      background: var(--tc-panel, #14171a);
-      color: var(--tc-text, #e8eaed);
-      border-radius: 6px;
-      font: 11px/1.2 system-ui, sans-serif;
+      background: var(--cam, #0b1015);
+      color: #e8eef2;
+      border-radius: inherit;
+      font: 11.5px/1.25 Inter, Roboto, system-ui, sans-serif;
     }
     img.shown,
     iframe,
@@ -14506,40 +14506,60 @@ var lu, uu = 1e4, du = 3e4, fu = 6e4, pu = (lu = class extends Oe {
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4px;
-      background: var(--tc-panel, #14171a);
-      color: var(--tc-muted, #9aa0a6);
+      padding: 10px;
+      background: var(--cam, #0b1015);
+      color: #9aa8b4;
+      font-size: 12px;
     }
     .bar {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
       display: flex;
-      gap: 6px;
-      padding: 2px 5px;
-      background: rgba(0, 0, 0, 0.6);
+      align-items: center;
+      gap: 8px;
       color: #fff;
       white-space: nowrap;
+      pointer-events: none;
+    }
+    .bar > span {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      font-weight: 600;
     }
     .name {
-      flex: 1;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      margin-right: auto;
     }
-    .live {
-      color: #ff6b6b;
-      font-weight: 600;
+    .bar > span:empty {
+      display: none;
+    }
+    .bar > span.live {
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+    .live::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #ff4d4d;
     }
     button.zoom {
       position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 30px;
-      height: 30px;
+      top: 8px;
+      right: 8px;
+      width: 32px;
+      height: 32px;
       border: 0;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.6);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.45);
       color: #fff;
       font-size: 17px;
       line-height: 1;
@@ -14570,12 +14590,15 @@ function Tu(e) {
 	} catch {}
 }
 var Eu = new Intl.DateTimeFormat("de-DE", {
-	weekday: "long",
 	hour: "2-digit",
 	minute: "2-digit"
-}), Du = (mu = class extends Oe {
+}), Du = new Intl.DateTimeFormat("de-DE", {
+	weekday: "long",
+	day: "numeric",
+	month: "numeric"
+}), Ou = "M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z", ku = (mu = class extends Oe {
 	constructor(...e) {
-		super(...e), this.expandedId = null, this.loadError = "", this.scale = 1, this.clock = Eu.format(/* @__PURE__ */ new Date()), this.mapIndex = 0, this.usual = /* @__PURE__ */ new Map(), this.usualState = "idle", this.infoRun = 0, this.activeToggle = wu(), this.travel = [], this.travelKey = "", this.routes = [], this.routeKey = "", this.loadRun = 0, this.onResize = () => this.measure();
+		super(...e), this.expandedId = null, this.loadError = "", this.scale = 1, this.clock = Eu.format(/* @__PURE__ */ new Date()), this.day = Du.format(/* @__PURE__ */ new Date()), this.mapIndex = 0, this.usual = /* @__PURE__ */ new Map(), this.usualState = "idle", this.infoRun = 0, this.activeToggle = wu(), this.travel = [], this.travelKey = "", this.routes = [], this.routeKey = "", this.loadRun = 0, this.onResize = () => this.measure();
 	}
 	set hass(e) {
 		this._hass = e, this.applyTheme(), this.updateTravel(), this.usualState === "idle" && this.isConnected && this.loadUsual();
@@ -14594,7 +14617,8 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.clockTimer = setInterval(() => {
-			this.clock = Eu.format(/* @__PURE__ */ new Date()), this.updateTravel();
+			let e = /* @__PURE__ */ new Date();
+			this.clock = Eu.format(e), this.day = Du.format(e), this.updateTravel();
 		}, gu), window.addEventListener("resize", this.onResize), typeof ResizeObserver < "u" && (this.resizeObserver = new ResizeObserver(this.onResize), this.resizeObserver.observe(this)), this.usualTimer = setInterval(() => void this.loadUsual(), bu), this.loadUsual(), this.measure(), this.config && this.load(), this.startInfo();
 	}
 	disconnectedCallback() {
@@ -14670,13 +14694,18 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
 		return !e || !this.config ? e : gt(e, this.home(), this.config.radius_km);
 	}
 	renderInfo(e) {
-		let t = this.nearby();
-		return P`<div class="info"><div class="field meldungen"><div class="flabel">Autobahnen in der Nähe</div>${t ? P`<div class="roads">
+		let t = this.nearby(), n = t ? P`<div class="roads">
           ${yt(e.roads, t).map((e) => P`<span class="road ${e.level}"><b>${e.road}</b><span class="rl">${e.label}</span></span>`)}
-        </div>` : F}${t === void 0 ? P`<div class="fnone">lädt</div>` : t === null ? P`<div class="fnone">nicht erreichbar</div>` : t.length === 0 ? P`<div class="fnone">keine Meldungen im Umkreis von ${e.radius_km} km</div>` : P`<div class="flines">
+        </div>` : F, r = t === void 0 ? P`<div class="fnone">lädt</div>` : t === null ? P`<div class="fnone">nicht erreichbar</div>` : t.length === 0 ? P`<div class="fnone">keine Meldungen im Umkreis von ${e.radius_km} km</div>` : P`<div class="flines">
                 ${t.slice(0, Su).map((e) => P`<div class="fline ${e.kind}">${[e.title, e.detail].filter((e) => e !== "").join(" · ")}</div>`)}
               </div>
-              ${t.length > Su ? P`<div class="fsub">+${t.length - Su} weitere</div>` : F}`}</div></div>`;
+              ${t.length > Su ? P`<div class="fsub">+${t.length - Su} weitere</div>` : F}`;
+		return P`<section class="card info">
+      <div class="field meldungen">
+        <div class="hd"><h2>Autobahnen in der Nähe</h2><span class="r">Umkreis ${e.radius_km} km</span></div>
+        ${n}${r}
+      </div>
+    </section>`;
 	}
 	updateTravel() {
 		let e = this._hass?.states, t = this.config?.routes ?? [], n = (t.length > 0 ? t : this.config ? Ot(e, this.config.route_order) : []).slice(0, 6), r = JSON.stringify(n);
@@ -14706,8 +14735,8 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
 			compared: r !== null && n !== null ? jt(r, Math.round(n)) : null
 		};
 	}
-	renderStatus() {
-		let e = Pt({
+	renderHead(e) {
+		let t = Pt({
 			routes: this.routes.flatMap((e, t) => {
 				let { compared: n } = this.compareRoute(e, this.travel[t]);
 				return n ? [{
@@ -14717,12 +14746,39 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
 				}] : [];
 			}),
 			notices: this.nearby() ?? []
-		}), t = e.reasons.slice(0, 2).join(" · ");
-		return P`<span class="status ${e.level}"><span class="dot"></span>${e.label}${t ? P`<span class="sreason"> · ${t}</span>` : F}</span>`;
+		}), n = [e.title, e.subtitle].filter((e) => e !== "").join(" · "), r = [...t.reasons.slice(0, 2), ...t.reasons.length === 0 ? [n] : []].join(" · ");
+		return P`
+      <header class="card head" data-level=${t.level}>
+        <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=${Ou}></path></svg></div>
+        <div class="status ${t.level}">
+          <div class="ttl">${t.label}</div>
+          <div class="sub">${r}</div>
+        </div>
+        <div class="now">
+          <div class="when">
+            <h2>${this.day}</h2>
+            <div class="clock">${this.clock}</div>
+          </div>
+          ${e.toggles.length > 0 ? P`<div class="tabs">
+                ${e.toggles.map((e) => P`<button
+                    class="tab toggle"
+                    aria-pressed=${this.activeToggle === e.name ? "true" : "false"}
+                    @click=${() => this.onToggleButton(e.name)}
+                  >
+                    ${e.name}
+                  </button>`)}
+              </div>` : F}
+        </div>
+      </header>
+    `;
 	}
 	renderTravel() {
 		let e = this.routes;
-		return e.length === 0 ? P`<div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>` : P`
+		return e.length === 0 ? P`<section class="card">
+        <div class="hd"><h2>Fahrzeiten</h2></div>
+        <div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>
+      </section>` : P`<section class="card">
+      <div class="hd"><h2>Fahrzeiten</h2><span class="r">jetzt · im Vergleich zu üblich</span></div>
       <div class="travel">
         ${e.map((e, t) => {
 			let n = this.travel[t], r = n !== void 0 && n.minutes !== null, i = r && n.count > 1 && n.min !== n.max ? `${n.min}–${n.max}` : "", { usual: a, compared: o } = this.compareRoute(e, n), s = r && e.arrive !== "" ? Ft(e.arrive, n.minutes, /* @__PURE__ */ new Date()) : null;
@@ -14745,16 +14801,20 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
           `;
 		})}
       </div>
-    `;
+    </section>`;
 	}
 	renderCenter(e) {
-		let t = e.map[this.mapIndex % Math.max(e.map.length, 1)], n = t === void 0 ? void 0 : this.sources?.get(t);
-		return n ? P`
-      <div class="center" @tc-toggle=${this.onMapToggle}>
-        <tc-tile .source=${n}></tc-tile>
-        ${e.map.length > 1 ? P`<div class="maphint">antippen: nächste Karte</div>` : F}
-      </div>
-    ` : P`<div class="frame">Verkehrslage folgt</div>`;
+		let t = this.mapIndex % Math.max(e.map.length, 1), n = e.map[t], r = n === void 0 ? void 0 : this.sources?.get(n);
+		return P`
+      <section class="card mapcard">
+        <div class="hd"><h2>Verkehrslage</h2><span class="r">${e.map.length > 1 ? P`<span class="tabs">
+            ${e.map.map((e, n) => P`<button class="tab" aria-pressed=${n === t ? "true" : "false"} @click=${() => this.mapIndex = n}>
+                ${Au(this.sources?.get(e)?.name ?? e)}
+              </button>`)}
+          </span>` : F}</span></div>
+        ${r ? P`<div class="center" @tc-toggle=${this.onMapToggle}><tc-tile .source=${r}></tc-tile></div>` : P`<div class="frame center">Verkehrslage folgt</div>`}
+      </section>
+    `;
 	}
 	setExpanded(e) {
 		clearTimeout(this.expandTimer), this.expandTimer = void 0, this.expandedId = e;
@@ -14803,140 +14863,45 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
 		let e = this.config;
 		return e ? P`
       <div class="stage ${e.info ? "" : "no-info"}" style="transform: scale(${this.scale})">
-        <header>
-          <span class="title">${e.title}</span>
-          <span class="subtitle">${e.subtitle}</span>
-          ${this.renderStatus()}
-          ${e.toggles.map((e) => P`<button
-              class="toggle"
-              aria-pressed=${this.activeToggle === e.name ? "true" : "false"}
-              @click=${() => this.onToggleButton(e.name)}
-            >
-              ${e.name}
-            </button>`)}
-          <span class="clock">${this.clock}</span>
-        </header>
-        ${this.renderTravel()}
-        ${this.renderMid(e)}
+        ${this.renderHead(e)} ${this.renderTravel()} ${this.renderMid(e)}
         ${e.info ? this.renderInfo(e) : F}
       </div>
     ` : F;
 	}
 }, mu.styles = o`
     :host {
-      --tc-bg: #0b0e11;
-      --tc-panel: #14171a;
-      --tc-text: #e8eaed;
-      --tc-muted: #9aa0a6;
-      --tc-faint: #6b7280;
-      --tc-line: #2f353c;
-      --tc-soft-line: #22272d;
-      --tc-accent: #2b6cb0;
-      --tc-warn: #f59e0b;
-      --tc-bad: #f87171;
-      --tc-good: #4ade80;
+      --bg: #f2f4f6;
+      --card: #ffffff;
+      --inner: #eef1f4;
+      --line: #d9dfe5;
+      --text: #16202a;
+      --muted: #55626e;
+      --border: #b5c0ca;
+      --accent: #f2b544;
+      --good: #1e9e7a;
+      --warn: #c98a00;
+      --bad: #d64545;
+      --cam: #0b1015;
       display: block;
       position: relative;
       overflow: hidden;
-      background: var(--tc-bg);
+      background: var(--bg);
+      font-family: Inter, Roboto, system-ui, sans-serif;
     }
-    :host([theme='light']) {
-      --tc-bg: #eef0f3;
-      --tc-panel: #ffffff;
-      --tc-text: #111827;
-      --tc-muted: #4b5563;
-      --tc-faint: #6b7280;
-      --tc-line: #c5cad1;
-      --tc-soft-line: #d8dce1;
-      --tc-accent: #1d4ed8;
-      --tc-warn: #b45309;
-      --tc-bad: #b91c1c;
-      --tc-good: #15803d;
+    :host([theme='dark']) {
+      --bg: #0f1418;
+      --card: #182028;
+      --inner: #1f2933;
+      --line: #26313b;
+      --text: #e8eef2;
+      --muted: #9aa8b4;
+      --border: #33414d;
+      --good: #5fd4b1;
+      --warn: #f2b544;
+      --bad: #ff6b6b;
     }
-    .stage.no-info {
-      grid-template-rows: 26px 88px minmax(0, 1fr);
-    }
-    .info {
-      display: grid;
-      min-height: 0;
-    }
-    .flines {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 24px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 8px 10px;
-      background: var(--tc-panel);
-      border-radius: 6px;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .flabel {
-      font-size: 11px;
-      color: var(--tc-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .fsub,
-    .fline {
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fsub,
-    .fnone {
-      color: var(--tc-muted);
-    }
-    .roads {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 2px 0 4px;
-    }
-    .road {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 12px;
-      border: 1px solid var(--tc-good);
-      color: var(--tc-text);
-    }
-    .road b {
-      font-weight: 600;
-    }
-    .road .rl {
-      color: var(--tc-good);
-    }
-    .road.meldung,
-    .road.zaeh {
-      border-color: var(--tc-warn);
-    }
-    .road.meldung .rl,
-    .road.zaeh .rl {
-      color: var(--tc-warn);
-    }
-    .road.stau,
-    .road.gesperrt {
-      border-color: var(--tc-bad);
-    }
-    .road.stau .rl,
-    .road.gesperrt .rl {
-      color: var(--tc-bad);
-    }
-    .fline::before {
-      content: '●';
-      margin-right: 6px;
-      color: var(--tc-warn);
-    }
-    .fline.warning::before {
-      color: var(--tc-bad);
+    * {
+      box-sizing: border-box;
     }
     .stage {
       position: absolute;
@@ -14944,157 +14909,179 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
       top: 0;
       width: 1280px;
       height: 1024px;
-      box-sizing: border-box;
-      padding: 14px;
+      padding: 16px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 26px 88px minmax(0, 1fr) 108px;
-      gap: 10px;
-      color: var(--tc-text);
-      font: 13px/1.25 system-ui, sans-serif;
+      grid-template-rows: 112px 132px minmax(0, 1fr) 128px;
+      gap: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.3;
     }
-    header {
+    .stage.no-info {
+      grid-template-rows: 112px 132px minmax(0, 1fr);
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
       display: flex;
-      align-items: baseline;
+      flex-direction: column;
       gap: 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
     }
-    header .title {
-      font-size: 19px;
+    h2 {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hd {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 22px;
+    }
+    .hd .r {
+      margin-left: auto;
+      white-space: nowrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 5px;
+    }
+    button.tab {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      font: inherit;
+      font-size: 12px;
       font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
     }
-    header .subtitle {
-      color: var(--tc-muted);
+    button.tab[aria-pressed='true'] {
+      background: var(--text);
+      color: var(--card);
+      border-color: var(--text);
+    }
+
+    /* Kopf, gleich gebaut wie bei Kamera- und Wetterkarte */
+    header.head {
+      flex-direction: row;
+      align-items: center;
+      gap: 22px;
+      padding: 18px 24px;
+    }
+    .badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: color-mix(in srgb, var(--good) 15%, transparent);
+      color: var(--good);
+    }
+    .badge svg {
+      width: 38px;
+      height: 38px;
+      fill: currentColor;
+    }
+    header.head[data-level='warn'] .badge {
+      background: color-mix(in srgb, var(--warn) 18%, transparent);
+      color: var(--warn);
+    }
+    header.head[data-level='bad'] .badge {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
     }
     .status {
       flex: 1;
       min-width: 0;
-      display: flex;
-      align-items: center;
-      align-self: center;
-      gap: 6px;
-      font-weight: 600;
+    }
+    .ttl {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
       white-space: nowrap;
-      overflow: hidden;
-    }
-    .status .dot {
-      flex: none;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--tc-good);
-    }
-    .status.warn .dot {
-      background: var(--tc-warn);
-    }
-    .status.bad .dot {
-      background: var(--tc-bad);
-    }
-    .sreason {
-      font-weight: 400;
-      color: var(--tc-muted);
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .rhead {
-      display: flex;
-      gap: 6px;
-      min-width: 0;
+    .status.bad .ttl {
+      color: var(--bad);
     }
-    .rhead .rname {
-      flex: 1;
-      min-width: 0;
+    .sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .rleave {
+    .now {
       flex: none;
-      font-size: 11px;
-      color: var(--tc-muted);
-    }
-    .rleave.soon {
-      color: var(--tc-warn);
-      font-weight: 600;
-    }
-    .rleave.late {
-      color: var(--tc-bad);
-      font-weight: 600;
-    }
-    button.toggle {
-      align-self: center;
-      padding: 3px 12px;
-      border: 1px solid var(--tc-line);
-      border-radius: 12px;
-      background: transparent;
-      color: var(--tc-muted);
-      font: inherit;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    button.toggle[aria-pressed='true'] {
-      background: var(--tc-accent);
-      border-color: var(--tc-accent);
-      color: #fff;
-    }
-    header .clock {
-      font-variant-numeric: tabular-nums;
-    }
-    .frame {
       display: flex;
       align-items: center;
-      justify-content: center;
-      border: 1px dashed var(--tc-line);
-      border-radius: 6px;
-      color: var(--tc-faint);
-      min-height: 0;
+      gap: 18px;
+      min-width: 300px;
+      height: 76px;
+      background: var(--inner);
+      border-radius: 10px;
+      padding: 8px 16px;
     }
-    .mid {
-      display: grid;
-      grid-template-columns: 388px minmax(0, 1fr) 388px;
-      gap: 10px;
-      min-height: 0;
+    .now .when {
+      flex: 1;
     }
-    .side {
-      display: grid;
-      grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
-      gap: 6px;
-      min-height: 0;
+    .now h2 {
+      font-size: 11px;
     }
-    .slot {
-      min-width: 0;
-      min-height: 0;
+    .clock {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
     }
-    .slot.empty {
-      border: 1px dashed var(--tc-soft-line);
-      border-radius: 6px;
+    .now .tabs {
+      flex-direction: column;
+      align-items: flex-end;
     }
-    .mid {
-      position: relative;
-    }
-    tc-tile {
-      width: 100%;
-      height: 100%;
-    }
-    tc-tile[expanded] {
-      position: absolute;
-      inset: 0;
-      width: auto;
-      height: auto;
-      z-index: 2;
-      font-size: 15px;
-    }
+
+    /* Fahrzeiten */
     .travel {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       gap: 10px;
+      flex: 1;
       min-height: 0;
     }
     .route {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 7px 10px;
-      background: var(--tc-panel);
-      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--inner);
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .rhead {
+      display: flex;
+      gap: 6px;
       min-width: 0;
     }
     .rname,
@@ -15104,67 +15091,206 @@ var Eu = new Intl.DateTimeFormat("de-DE", {
       text-overflow: ellipsis;
     }
     .rname {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
       font-weight: 600;
     }
+    .rleave {
+      flex: none;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .rleave.soon {
+      color: var(--warn);
+      font-weight: 700;
+    }
+    .rleave.late {
+      color: var(--bad);
+      font-weight: 700;
+    }
     .rtime {
-      font-size: 30px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 28px;
       line-height: 1;
-      font-weight: 600;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
     .rtime span {
       font-size: 13px;
       font-weight: 400;
-      color: var(--tc-muted);
+      color: var(--muted);
     }
     .rtime span.rdiff {
-      margin-left: 6px;
-      padding: 1px 6px;
-      border-radius: 9px;
+      margin-left: auto;
+      align-self: center;
+      padding: 3px 9px;
+      border-radius: 20px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--tc-muted);
-      border: 1px solid var(--tc-line);
-    }
-    .rtime span.rdiff.warn {
-      color: var(--tc-warn);
-      border-color: var(--tc-warn);
-    }
-    .rtime span.rdiff.bad {
-      color: #fff;
-      background: var(--tc-bad);
-      border-color: var(--tc-bad);
+      background: var(--card);
+      color: var(--muted);
     }
     .rtime span.rdiff.good {
-      color: var(--tc-good);
-      border-color: var(--tc-good);
+      background: color-mix(in srgb, var(--good) 16%, transparent);
+      color: var(--good);
+    }
+    .rtime span.rdiff.warn {
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+      color: var(--warn);
+    }
+    .rtime span.rdiff.bad {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
     }
     .rsub {
-      font-size: 11px;
-      color: var(--tc-muted);
+      font-size: 12px;
+      color: var(--muted);
     }
-    .center {
+    .frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1.5px dashed var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      min-height: 0;
+      padding: 10px;
+    }
+
+    /* Kameras und Karte */
+    .mid {
       position: relative;
+      display: grid;
+      grid-template-columns: 388px minmax(0, 1fr) 388px;
+      gap: 12px;
+      min-height: 0;
+    }
+    .side {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
+      gap: 12px;
+      min-height: 0;
+    }
+    .slot {
       min-width: 0;
       min-height: 0;
     }
-    .maphint {
+    .slot.empty {
+      border: 1.5px dashed var(--line);
+      border-radius: 12px;
+    }
+    tc-tile {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+    }
+    tc-tile[expanded] {
       position: absolute;
-      top: 6px;
-      right: 8px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.6);
-      font-size: 10px;
-      color: #cfd3d7;
-      pointer-events: none;
+      inset: 0;
+      width: auto;
+      height: auto;
+      z-index: 2;
+      font-size: 15px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .mapcard {
+      padding: 14px;
+    }
+    .center {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+    .center tc-tile {
+      border-radius: 10px;
+    }
+
+    /* Autobahnen */
+    .info {
+      display: flex;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .roads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .road {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--good) 16%, transparent);
+      color: var(--text);
+    }
+    .road .rl {
+      color: var(--good);
+    }
+    .road.meldung,
+    .road.zaeh {
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+    }
+    .road.meldung .rl,
+    .road.zaeh .rl {
+      color: var(--warn);
+    }
+    .road.stau,
+    .road.gesperrt {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+    }
+    .road.stau .rl,
+    .road.gesperrt .rl {
+      color: var(--bad);
+    }
+    .flines {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 3px;
+    }
+    .fline,
+    .fsub {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fline::before {
+      content: '●';
+      margin-right: 6px;
+      color: var(--warn);
+    }
+    .fline.warning::before {
+      color: var(--bad);
+    }
+    .fsub,
+    .fnone {
+      color: var(--muted);
     }
   `, mu);
-$([Me({ attribute: !1 })], Du.prototype, "expandedId", void 0), $([Ne()], Du.prototype, "config", void 0), $([Ne()], Du.prototype, "sources", void 0), $([Ne()], Du.prototype, "loadError", void 0), $([Ne()], Du.prototype, "scale", void 0), $([Ne()], Du.prototype, "clock", void 0), $([Ne()], Du.prototype, "mapIndex", void 0), $([Ne()], Du.prototype, "notices", void 0), $([Ne()], Du.prototype, "usual", void 0), $([Ne()], Du.prototype, "activeToggle", void 0), $([Ne()], Du.prototype, "travel", void 0), Du = $([ke("traffic-card")], Du);
-var Ou = window;
-Ou.customCards = Ou.customCards ?? [], Ou.customCards.some((e) => e.type === "traffic-card") || Ou.customCards.push({
+$([Me({ attribute: !1 })], ku.prototype, "expandedId", void 0), $([Ne()], ku.prototype, "config", void 0), $([Ne()], ku.prototype, "sources", void 0), $([Ne()], ku.prototype, "loadError", void 0), $([Ne()], ku.prototype, "scale", void 0), $([Ne()], ku.prototype, "clock", void 0), $([Ne()], ku.prototype, "day", void 0), $([Ne()], ku.prototype, "mapIndex", void 0), $([Ne()], ku.prototype, "notices", void 0), $([Ne()], ku.prototype, "usual", void 0), $([Ne()], ku.prototype, "activeToggle", void 0), $([Ne()], ku.prototype, "travel", void 0), ku = $([ke("traffic-card")], ku);
+function Au(e) {
+	return e.replace(/^Verkehrslage\s+/i, "").replace(/\s*\(.*\)$/, "");
+}
+var ju = window;
+ju.customCards = ju.customCards ?? [], ju.customCards.some((e) => e.type === "traffic-card") || ju.customCards.push({
 	type: "traffic-card",
 	name: "Traffic Card",
 	description: "Verkehrs-Lagebild aus Webcams und Streams für das Wandpanel"
 });
-export { Du as TrafficCard };
+export { ku as TrafficCard };

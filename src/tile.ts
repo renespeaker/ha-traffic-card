@@ -42,10 +42,10 @@ export class TcTile extends LitElement {
       display: block;
       position: relative;
       overflow: hidden;
-      background: var(--tc-panel, #14171a);
-      color: var(--tc-text, #e8eaed);
-      border-radius: 6px;
-      font: 11px/1.2 system-ui, sans-serif;
+      background: var(--cam, #0b1015);
+      color: #e8eef2;
+      border-radius: inherit;
+      font: 11.5px/1.25 Inter, Roboto, system-ui, sans-serif;
     }
     img.shown,
     iframe,
@@ -77,40 +77,60 @@ export class TcTile extends LitElement {
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4px;
-      background: var(--tc-panel, #14171a);
-      color: var(--tc-muted, #9aa0a6);
+      padding: 10px;
+      background: var(--cam, #0b1015);
+      color: #9aa8b4;
+      font-size: 12px;
     }
     .bar {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
       display: flex;
-      gap: 6px;
-      padding: 2px 5px;
-      background: rgba(0, 0, 0, 0.6);
+      align-items: center;
+      gap: 8px;
       color: #fff;
       white-space: nowrap;
+      pointer-events: none;
+    }
+    .bar > span {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      font-weight: 600;
     }
     .name {
-      flex: 1;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      margin-right: auto;
     }
-    .live {
-      color: #ff6b6b;
-      font-weight: 600;
+    .bar > span:empty {
+      display: none;
+    }
+    .bar > span.live {
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+    .live::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 5px;
+      border-radius: 50%;
+      background: #ff4d4d;
     }
     button.zoom {
       position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 30px;
-      height: 30px;
+      top: 8px;
+      right: 8px;
+      width: 32px;
+      height: 32px;
       border: 0;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.6);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.45);
       color: #fff;
       font-size: 17px;
       line-height: 1;

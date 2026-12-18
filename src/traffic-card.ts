@@ -36,7 +36,11 @@ function storeToggle(name: string | null): void {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
   }
 }
-const clockFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+const clockFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+/** Auto von vorn (mdi:car), Zeichen der Kopfkarte. */
+const CAR_PATH =
+  'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z';
 
 @customElement('traffic-card')
 export class TrafficCard extends LitElement {
@@ -48,6 +52,7 @@ export class TrafficCard extends LitElement {
   @state() private loadError = '';
   @state() private scale = 1;
   @state() private clock = clockFormat.format(new Date());
+  @state() private day = dayFormat.format(new Date());
   @state() private mapIndex = 0;
   /** undefined, solange der erste Abruf läuft. */
   @state() private notices?: Notice[] | null;
@@ -75,119 +80,38 @@ export class TrafficCard extends LitElement {
 
   static override styles = css`
     :host {
-      --tc-bg: #0b0e11;
-      --tc-panel: #14171a;
-      --tc-text: #e8eaed;
-      --tc-muted: #9aa0a6;
-      --tc-faint: #6b7280;
-      --tc-line: #2f353c;
-      --tc-soft-line: #22272d;
-      --tc-accent: #2b6cb0;
-      --tc-warn: #f59e0b;
-      --tc-bad: #f87171;
-      --tc-good: #4ade80;
+      --bg: #f2f4f6;
+      --card: #ffffff;
+      --inner: #eef1f4;
+      --line: #d9dfe5;
+      --text: #16202a;
+      --muted: #55626e;
+      --border: #b5c0ca;
+      --accent: #f2b544;
+      --good: #1e9e7a;
+      --warn: #c98a00;
+      --bad: #d64545;
+      --cam: #0b1015;
       display: block;
       position: relative;
       overflow: hidden;
-      background: var(--tc-bg);
+      background: var(--bg);
+      font-family: Inter, Roboto, system-ui, sans-serif;
     }
-    :host([theme='light']) {
-      --tc-bg: #eef0f3;
-      --tc-panel: #ffffff;
-      --tc-text: #111827;
-      --tc-muted: #4b5563;
-      --tc-faint: #6b7280;
-      --tc-line: #c5cad1;
-      --tc-soft-line: #d8dce1;
-      --tc-accent: #1d4ed8;
-      --tc-warn: #b45309;
-      --tc-bad: #b91c1c;
-      --tc-good: #15803d;
+    :host([theme='dark']) {
+      --bg: #0f1418;
+      --card: #182028;
+      --inner: #1f2933;
+      --line: #26313b;
+      --text: #e8eef2;
+      --muted: #9aa8b4;
+      --border: #33414d;
+      --good: #5fd4b1;
+      --warn: #f2b544;
+      --bad: #ff6b6b;
     }
-    .stage.no-info {
-      grid-template-rows: 26px 88px minmax(0, 1fr);
-    }
-    .info {
-      display: grid;
-      min-height: 0;
-    }
-    .flines {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 24px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 8px 10px;
-      background: var(--tc-panel);
-      border-radius: 6px;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .flabel {
-      font-size: 11px;
-      color: var(--tc-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .fsub,
-    .fline {
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fsub,
-    .fnone {
-      color: var(--tc-muted);
-    }
-    .roads {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 2px 0 4px;
-    }
-    .road {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 12px;
-      border: 1px solid var(--tc-good);
-      color: var(--tc-text);
-    }
-    .road b {
-      font-weight: 600;
-    }
-    .road .rl {
-      color: var(--tc-good);
-    }
-    .road.meldung,
-    .road.zaeh {
-      border-color: var(--tc-warn);
-    }
-    .road.meldung .rl,
-    .road.zaeh .rl {
-      color: var(--tc-warn);
-    }
-    .road.stau,
-    .road.gesperrt {
-      border-color: var(--tc-bad);
-    }
-    .road.stau .rl,
-    .road.gesperrt .rl {
-      color: var(--tc-bad);
-    }
-    .fline::before {
-      content: '●';
-      margin-right: 6px;
-      color: var(--tc-warn);
-    }
-    .fline.warning::before {
-      color: var(--tc-bad);
+    * {
+      box-sizing: border-box;
     }
     .stage {
       position: absolute;
@@ -195,157 +119,179 @@ export class TrafficCard extends LitElement {
       top: 0;
       width: 1280px;
       height: 1024px;
-      box-sizing: border-box;
-      padding: 14px;
+      padding: 16px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 26px 88px minmax(0, 1fr) 108px;
-      gap: 10px;
-      color: var(--tc-text);
-      font: 13px/1.25 system-ui, sans-serif;
+      grid-template-rows: 112px 132px minmax(0, 1fr) 128px;
+      gap: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.3;
     }
-    header {
+    .stage.no-info {
+      grid-template-rows: 112px 132px minmax(0, 1fr);
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
       display: flex;
-      align-items: baseline;
+      flex-direction: column;
       gap: 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
     }
-    header .title {
-      font-size: 19px;
+    h2 {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hd {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 22px;
+    }
+    .hd .r {
+      margin-left: auto;
+      white-space: nowrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 5px;
+    }
+    button.tab {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      font: inherit;
+      font-size: 12px;
       font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
     }
-    header .subtitle {
-      color: var(--tc-muted);
+    button.tab[aria-pressed='true'] {
+      background: var(--text);
+      color: var(--card);
+      border-color: var(--text);
+    }
+
+    /* Kopf, gleich gebaut wie bei Kamera- und Wetterkarte */
+    header.head {
+      flex-direction: row;
+      align-items: center;
+      gap: 22px;
+      padding: 18px 24px;
+    }
+    .badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: color-mix(in srgb, var(--good) 15%, transparent);
+      color: var(--good);
+    }
+    .badge svg {
+      width: 38px;
+      height: 38px;
+      fill: currentColor;
+    }
+    header.head[data-level='warn'] .badge {
+      background: color-mix(in srgb, var(--warn) 18%, transparent);
+      color: var(--warn);
+    }
+    header.head[data-level='bad'] .badge {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
     }
     .status {
       flex: 1;
       min-width: 0;
-      display: flex;
-      align-items: center;
-      align-self: center;
-      gap: 6px;
-      font-weight: 600;
+    }
+    .ttl {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
       white-space: nowrap;
-      overflow: hidden;
-    }
-    .status .dot {
-      flex: none;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--tc-good);
-    }
-    .status.warn .dot {
-      background: var(--tc-warn);
-    }
-    .status.bad .dot {
-      background: var(--tc-bad);
-    }
-    .sreason {
-      font-weight: 400;
-      color: var(--tc-muted);
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .rhead {
-      display: flex;
-      gap: 6px;
-      min-width: 0;
+    .status.bad .ttl {
+      color: var(--bad);
     }
-    .rhead .rname {
-      flex: 1;
-      min-width: 0;
+    .sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .rleave {
+    .now {
       flex: none;
-      font-size: 11px;
-      color: var(--tc-muted);
-    }
-    .rleave.soon {
-      color: var(--tc-warn);
-      font-weight: 600;
-    }
-    .rleave.late {
-      color: var(--tc-bad);
-      font-weight: 600;
-    }
-    button.toggle {
-      align-self: center;
-      padding: 3px 12px;
-      border: 1px solid var(--tc-line);
-      border-radius: 12px;
-      background: transparent;
-      color: var(--tc-muted);
-      font: inherit;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    button.toggle[aria-pressed='true'] {
-      background: var(--tc-accent);
-      border-color: var(--tc-accent);
-      color: #fff;
-    }
-    header .clock {
-      font-variant-numeric: tabular-nums;
-    }
-    .frame {
       display: flex;
       align-items: center;
-      justify-content: center;
-      border: 1px dashed var(--tc-line);
-      border-radius: 6px;
-      color: var(--tc-faint);
-      min-height: 0;
+      gap: 18px;
+      min-width: 300px;
+      height: 76px;
+      background: var(--inner);
+      border-radius: 10px;
+      padding: 8px 16px;
     }
-    .mid {
-      display: grid;
-      grid-template-columns: 388px minmax(0, 1fr) 388px;
-      gap: 10px;
-      min-height: 0;
+    .now .when {
+      flex: 1;
     }
-    .side {
-      display: grid;
-      grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
-      gap: 6px;
-      min-height: 0;
+    .now h2 {
+      font-size: 11px;
     }
-    .slot {
-      min-width: 0;
-      min-height: 0;
+    .clock {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
     }
-    .slot.empty {
-      border: 1px dashed var(--tc-soft-line);
-      border-radius: 6px;
+    .now .tabs {
+      flex-direction: column;
+      align-items: flex-end;
     }
-    .mid {
-      position: relative;
-    }
-    tc-tile {
-      width: 100%;
-      height: 100%;
-    }
-    tc-tile[expanded] {
-      position: absolute;
-      inset: 0;
-      width: auto;
-      height: auto;
-      z-index: 2;
-      font-size: 15px;
-    }
+
+    /* Fahrzeiten */
     .travel {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       gap: 10px;
+      flex: 1;
       min-height: 0;
     }
     .route {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 7px 10px;
-      background: var(--tc-panel);
-      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--inner);
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .rhead {
+      display: flex;
+      gap: 6px;
       min-width: 0;
     }
     .rname,
@@ -355,60 +301,196 @@ export class TrafficCard extends LitElement {
       text-overflow: ellipsis;
     }
     .rname {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
       font-weight: 600;
     }
+    .rleave {
+      flex: none;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .rleave.soon {
+      color: var(--warn);
+      font-weight: 700;
+    }
+    .rleave.late {
+      color: var(--bad);
+      font-weight: 700;
+    }
     .rtime {
-      font-size: 30px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 28px;
       line-height: 1;
-      font-weight: 600;
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
     .rtime span {
       font-size: 13px;
       font-weight: 400;
-      color: var(--tc-muted);
+      color: var(--muted);
     }
     .rtime span.rdiff {
-      margin-left: 6px;
-      padding: 1px 6px;
-      border-radius: 9px;
+      margin-left: auto;
+      align-self: center;
+      padding: 3px 9px;
+      border-radius: 20px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--tc-muted);
-      border: 1px solid var(--tc-line);
-    }
-    .rtime span.rdiff.warn {
-      color: var(--tc-warn);
-      border-color: var(--tc-warn);
-    }
-    .rtime span.rdiff.bad {
-      color: #fff;
-      background: var(--tc-bad);
-      border-color: var(--tc-bad);
+      background: var(--card);
+      color: var(--muted);
     }
     .rtime span.rdiff.good {
-      color: var(--tc-good);
-      border-color: var(--tc-good);
+      background: color-mix(in srgb, var(--good) 16%, transparent);
+      color: var(--good);
+    }
+    .rtime span.rdiff.warn {
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+      color: var(--warn);
+    }
+    .rtime span.rdiff.bad {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
     }
     .rsub {
-      font-size: 11px;
-      color: var(--tc-muted);
+      font-size: 12px;
+      color: var(--muted);
     }
-    .center {
+    .frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1.5px dashed var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      min-height: 0;
+      padding: 10px;
+    }
+
+    /* Kameras und Karte */
+    .mid {
       position: relative;
+      display: grid;
+      grid-template-columns: 388px minmax(0, 1fr) 388px;
+      gap: 12px;
+      min-height: 0;
+    }
+    .side {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
+      gap: 12px;
+      min-height: 0;
+    }
+    .slot {
       min-width: 0;
       min-height: 0;
     }
-    .maphint {
+    .slot.empty {
+      border: 1.5px dashed var(--line);
+      border-radius: 12px;
+    }
+    tc-tile {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+    }
+    tc-tile[expanded] {
       position: absolute;
-      top: 6px;
-      right: 8px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.6);
-      font-size: 10px;
-      color: #cfd3d7;
-      pointer-events: none;
+      inset: 0;
+      width: auto;
+      height: auto;
+      z-index: 2;
+      font-size: 15px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .mapcard {
+      padding: 14px;
+    }
+    .center {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+    .center tc-tile {
+      border-radius: 10px;
+    }
+
+    /* Autobahnen */
+    .info {
+      display: flex;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .roads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .road {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--good) 16%, transparent);
+      color: var(--text);
+    }
+    .road .rl {
+      color: var(--good);
+    }
+    .road.meldung,
+    .road.zaeh {
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+    }
+    .road.meldung .rl,
+    .road.zaeh .rl {
+      color: var(--warn);
+    }
+    .road.stau,
+    .road.gesperrt {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+    }
+    .road.stau .rl,
+    .road.gesperrt .rl {
+      color: var(--bad);
+    }
+    .flines {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 3px;
+    }
+    .fline,
+    .fsub {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fline::before {
+      content: '●';
+      margin-right: 6px;
+      color: var(--warn);
+    }
+    .fline.warning::before {
+      color: var(--bad);
+    }
+    .fsub,
+    .fnone {
+      color: var(--muted);
     }
   `;
 
@@ -445,7 +527,9 @@ export class TrafficCard extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.clockTimer = setInterval(() => {
-      this.clock = clockFormat.format(new Date());
+      const now = new Date();
+      this.clock = clockFormat.format(now);
+      this.day = dayFormat.format(now);
       this.updateTravel();
     }, CLOCK_MS);
     window.addEventListener('resize', this.onResize);
@@ -593,7 +677,12 @@ export class TrafficCard extends LitElement {
                 ${notices.slice(0, MAX_NOTICES).map((n) => html`<div class="fline ${n.kind}">${[n.title, n.detail].filter((t) => t !== '').join(' · ')}</div>`)}
               </div>
               ${notices.length > MAX_NOTICES ? html`<div class="fsub">+${notices.length - MAX_NOTICES} weitere</div>` : nothing}`;
-    return html`<div class="info"><div class="field meldungen"><div class="flabel">Autobahnen in der Nähe</div>${roads}${body}</div></div>`;
+    return html`<section class="card info">
+      <div class="field meldungen">
+        <div class="hd"><h2>Autobahnen in der Nähe</h2><span class="r">Umkreis ${config.radius_km} km</span></div>
+        ${roads}${body}
+      </div>
+    </section>`;
   }
 
   private updateTravel(): void {
@@ -638,7 +727,7 @@ export class TrafficCard extends LitElement {
     return { usual, compared: minutes !== null && usual !== null ? compareToUsual(minutes, Math.round(usual)) : null };
   }
 
-  private renderStatus() {
+  private renderHead(config: CardConfig) {
     const routes = this.routes.flatMap((route, index) => {
       const { compared } = this.compareRoute(route, this.travel[index]);
       return compared ? [{ name: route.name, level: compared.level, label: compared.label }] : [];
@@ -647,16 +736,48 @@ export class TrafficCard extends LitElement {
       routes,
       notices: this.nearby() ?? [],
     });
-    const reasons = status.reasons.slice(0, 2).join(' · ');
-    return html`<span class="status ${status.level}"><span class="dot"></span>${status.label}${reasons ? html`<span class="sreason"> · ${reasons}</span>` : nothing}</span>`;
+    const place = [config.title, config.subtitle].filter((t) => t !== '').join(' · ');
+    const sub = [...status.reasons.slice(0, 2), ...(status.reasons.length === 0 ? [place] : [])].join(' · ');
+    return html`
+      <header class="card head" data-level=${status.level}>
+        <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=${CAR_PATH}></path></svg></div>
+        <div class="status ${status.level}">
+          <div class="ttl">${status.label}</div>
+          <div class="sub">${sub}</div>
+        </div>
+        <div class="now">
+          <div class="when">
+            <h2>${this.day}</h2>
+            <div class="clock">${this.clock}</div>
+          </div>
+          ${config.toggles.length > 0
+            ? html`<div class="tabs">
+                ${config.toggles.map(
+                  (t) => html`<button
+                    class="tab toggle"
+                    aria-pressed=${this.activeToggle === t.name ? 'true' : 'false'}
+                    @click=${() => this.onToggleButton(t.name)}
+                  >
+                    ${t.name}
+                  </button>`,
+                )}
+              </div>`
+            : nothing}
+        </div>
+      </header>
+    `;
   }
 
   private renderTravel() {
     const routes = this.routes;
     if (routes.length === 0) {
-      return html`<div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>`;
+      return html`<section class="card">
+        <div class="hd"><h2>Fahrzeiten</h2></div>
+        <div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>
+      </section>`;
     }
-    return html`
+    return html`<section class="card">
+      <div class="hd"><h2>Fahrzeiten</h2><span class="r">jetzt · im Vergleich zu üblich</span></div>
       <div class="travel">
         ${routes.map((route, index) => {
           const s = this.travel[index];
@@ -679,18 +800,30 @@ export class TrafficCard extends LitElement {
           `;
         })}
       </div>
-    `;
+    </section>`;
   }
 
   private renderCenter(config: CardConfig) {
-    const id = config.map[this.mapIndex % Math.max(config.map.length, 1)];
+    const index = this.mapIndex % Math.max(config.map.length, 1);
+    const id = config.map[index];
     const source = id === undefined ? undefined : this.sources?.get(id);
-    if (!source) return html`<div class="frame">Verkehrslage folgt</div>`;
+    const tabs =
+      config.map.length > 1
+        ? html`<span class="tabs">
+            ${config.map.map(
+              (m, i) => html`<button class="tab" aria-pressed=${i === index ? 'true' : 'false'} @click=${() => (this.mapIndex = i)}>
+                ${mapLabel(this.sources?.get(m)?.name ?? m)}
+              </button>`,
+            )}
+          </span>`
+        : nothing;
     return html`
-      <div class="center" @tc-toggle=${this.onMapToggle}>
-        <tc-tile .source=${source}></tc-tile>
-        ${config.map.length > 1 ? html`<div class="maphint">antippen: nächste Karte</div>` : nothing}
-      </div>
+      <section class="card mapcard">
+        <div class="hd"><h2>Verkehrslage</h2><span class="r">${tabs}</span></div>
+        ${source
+          ? html`<div class="center" @tc-toggle=${this.onMapToggle}><tc-tile .source=${source}></tc-tile></div>`
+          : html`<div class="frame center">Verkehrslage folgt</div>`}
+      </section>
     `;
   }
 
@@ -759,27 +892,16 @@ export class TrafficCard extends LitElement {
     if (!config) return nothing;
     return html`
       <div class="stage ${config.info ? '' : 'no-info'}" style="transform: scale(${this.scale})">
-        <header>
-          <span class="title">${config.title}</span>
-          <span class="subtitle">${config.subtitle}</span>
-          ${this.renderStatus()}
-          ${config.toggles.map(
-            (t) => html`<button
-              class="toggle"
-              aria-pressed=${this.activeToggle === t.name ? 'true' : 'false'}
-              @click=${() => this.onToggleButton(t.name)}
-            >
-              ${t.name}
-            </button>`,
-          )}
-          <span class="clock">${this.clock}</span>
-        </header>
-        ${this.renderTravel()}
-        ${this.renderMid(config)}
+        ${this.renderHead(config)} ${this.renderTravel()} ${this.renderMid(config)}
         ${config.info ? this.renderInfo(config) : nothing}
       </div>
     `;
   }
+}
+
+/** Kurzer Name für den Kartenknopf: „Verkehr.NRW Bonn“ statt der ganzen Beschreibung. */
+function mapLabel(name: string): string {
+  return name.replace(/^Verkehrslage\s+/i, '').replace(/\s*\(.*\)$/, '');
 }
 
 interface CustomCardEntry {
