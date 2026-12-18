@@ -13,6 +13,8 @@ export interface RouteConfig {
   entities: string[];
   /** Gewünschte Ankunftszeit als HH:MM; leer heißt keine Abfahrtsempfehlung. */
   arrive: string;
+  /** Ankunftszeit gilt nur montags bis freitags. */
+  weekdays?: boolean;
 }
 
 export interface CardConfig {
@@ -25,6 +27,8 @@ export interface CardConfig {
   routes: RouteConfig[];
   /** Selbst gefundene Strecken, die die Karte zeigt, nach Kachelnamen von links nach rechts; leer heißt alle. */
   route_order: string[];
+  /** Ankunftszeiten für selbst gefundene Strecken nach Kachelnamen, gelten montags bis freitags. */
+  arrive: Record<string, string>;
   /** Kennungen eingebetteter Karten für die Mitte. */
   map: string[];
   /** Namen der Kamerabereiche für ihre Überschrift, z. B. Bonn und Flughafen. */
@@ -34,6 +38,9 @@ export interface CardConfig {
   toggles: ToggleConfig[];
   /** auto folgt dem Hell-/Dunkelmodus von Home Assistant. */
   theme: 'auto' | 'light' | 'dark';
+  /** Pegel aus PEGELONLINE (Kurzname, z. B. BONN) für die Kopfkarte; leer heißt keiner. */
+  river: string;
+  river_name: string;
   /** Band mit den Meldungen der Autobahnen. */
   info: boolean;
   /** Autobahnen, deren Meldungen gezeigt werden. */
@@ -85,6 +92,20 @@ function routeOrderOf(raw: unknown): string[] {
   return raw;
 }
 
+const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
+
+function arriveMap(raw: unknown): Record<string, string> {
+  if (raw === undefined) return {};
+  const hint = 'traffic-card: arrive muss Kachelnamen mit Uhrzeiten nennen, z. B. Schule: "07:55"';
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(hint);
+  const out: Record<string, string> = {};
+  for (const [name, time] of Object.entries(raw)) {
+    if (typeof time !== 'string' || !TIME_RE.test(time.trim())) throw new Error(hint);
+    out[name] = time.trim();
+  }
+  return out;
+}
+
 function toggleList(raw: unknown, builtin: boolean): ToggleConfig[] {
   if (raw === undefined) return builtin ? DEFAULT_TOGGLES.map((t) => ({ ...t })) : [];
   const hint = 'traffic-card: toggles muss eine Liste von Umschaltern mit name und left und/oder right sein';
@@ -112,6 +133,13 @@ function themeOf(raw: unknown): CardConfig['theme'] {
   if (raw === undefined) return 'auto';
   if (raw === 'auto' || raw === 'light' || raw === 'dark') return raw;
   throw new Error('traffic-card: theme muss auto, light oder dark sein');
+}
+
+function riverOf(raw: unknown): string {
+  if (raw === undefined) return 'BONN';
+  if (raw === false) return '';
+  if (typeof raw !== 'string' || !/^[\wÄÖÜäöüß .-]{1,40}$/.test(raw)) throw new Error('traffic-card: river muss ein Pegelname wie BONN sein oder false');
+  return raw.trim().toUpperCase();
 }
 
 function roadList(raw: unknown): string[] {
@@ -154,12 +182,15 @@ export function parseConfig(raw: unknown): CardConfig {
     right: useDefaults ? [...DEFAULT_RIGHT] : idList(c.right, 'right'),
     routes: routeList(c.routes),
     route_order: routeOrderOf(c.route_order),
+    arrive: arriveMap(c.arrive),
     map: mapList(c.map, c.catalog_url === undefined),
     toggles: toggleList(c.toggles, useDefaults),
     left_name: typeof c.left_name === 'string' ? c.left_name : useDefaults ? 'Bonn' : '',
     right_name: typeof c.right_name === 'string' ? c.right_name : useDefaults ? 'Flughafen' : '',
     theme: themeOf(c.theme),
     info: c.info !== false,
+    river: riverOf(c.river),
+    river_name: typeof c.river_name === 'string' ? c.river_name : 'Rhein · Bonn',
     roads: roadList(c.roads),
     radius_km: radiusOf(c.radius_km),
     link_close_s: linkCloseOf(c.link_close_s),

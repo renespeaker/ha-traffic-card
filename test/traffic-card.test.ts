@@ -20,7 +20,7 @@ async function settle(el: TrafficCard): Promise<void> {
 
 async function mount(config: Record<string, unknown>): Promise<TrafficCard> {
   const el = document.createElement('traffic-card') as TrafficCard;
-  el.setConfig({ catalog_url: '/local/catalog.json', info: false, ...config });
+  el.setConfig({ catalog_url: '/local/catalog.json', info: false, river: false, ...config });
   document.body.appendChild(el);
   await settle(el);
   return el;
@@ -128,7 +128,7 @@ describe('traffic-card', () => {
 
   it('zeigt ohne Katalogadresse den mitgelieferten Katalog, ohne etwas abzurufen', async () => {
     const el = document.createElement('traffic-card') as TrafficCard;
-    el.setConfig({ info: false });
+    el.setConfig({ info: false, river: false });
     document.body.appendChild(el);
     await settle(el);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -324,6 +324,69 @@ describe('traffic-card', () => {
       expect(routes[0].classList.contains('hit')).toBe(true);
       expect(routes[0].querySelector('.ralert')!.textContent).toContain('A59');
       expect(routes[1].classList.contains('hit')).toBe(false);
+    });
+  });
+
+  describe('Ankunftszeiten', () => {
+    const waze = (name: string, min: number) => ({ state: String(min), attributes: { attribution: 'Powered by Waze', friendly_name: name, route: 'A59' } });
+
+    it('zeigt für selbst gefundene Strecken werktags die späteste Abfahrt', async () => {
+      vi.setSystemTime(new Date(2026, 11, 18, 7, 30)); // Freitag
+      const el = await mount({ arrive: { schule: '07:55' } });
+      el.hass = { states: { 'sensor.s': waze('Waze Home Schule Home Schule', 12), 'sensor.k': waze('Waze Home KiTa Home KiTa', 9) } };
+      await settle(el);
+      const leaves = [...el.shadowRoot!.querySelectorAll('.rleave')].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
+      expect(leaves).toEqual(['los bis 07:43']);
+    });
+
+    it('zeigt am Wochenende keine Abfahrt', async () => {
+      vi.setSystemTime(new Date(2026, 11, 19, 7, 30)); // Samstag
+      const el = await mount({ arrive: { Schule: '07:55' } });
+      el.hass = { states: { 'sensor.s': waze('Waze Home Schule Home Schule', 12) } };
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.rleave')).toBeNull();
+    });
+
+    it('lehnt eine falsche Uhrzeit ab', () => {
+      const el = document.createElement('traffic-card') as TrafficCard;
+      expect(() => el.setConfig({ arrive: { Schule: 'früh' } })).toThrow(/arrive/);
+    });
+  });
+
+  describe('Geplante Sperrungen und Rheinpegel', () => {
+    const roadworks = {
+      roadworks: [{
+        future: true, display_type: 'ROADWORKS', title: 'A565 | Bonn-Lengsdorf - Meckenheim-Nord', subtitle: '',
+        startTimestamp: '2026-12-22T06:00:00', description: ['Ende: 14.01.27 um 15:00 Uhr'],
+      }],
+    };
+
+    it('zeigt geplante Sperrungen der nächsten Tage im Band', async () => {
+      vi.setSystemTime(new Date(2026, 11, 18, 15, 0));
+      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('/roadworks') ? roadworks : url.includes('autobahn') ? {} : catalog));
+      const el = await mount({ info: true, roads: ['A565'] });
+      const plan = [...el.shadowRoot!.querySelectorAll('.fline.plan')].map((e) => e.textContent!.trim());
+      expect(plan).toEqual(['Di., 22.12. 06:00 · A565 | Bonn-Lengsdorf - Meckenheim-Nord · bis 14.01.']);
+    });
+
+    it('zeigt den Rheinpegel mit Tendenz im Kopf', async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        okResponse(url.includes('currentmeasurement') ? { value: 712, stateMnwMhw: 'high' } : url.includes('measurements') ? [{ value: 700 }, { value: 712 }] : catalog),
+      );
+      const el = await mount({ river: 'bonn' });
+      const river = el.shadowRoot!.querySelector('.head .river')!;
+      expect(river.textContent!.replace(/\s+/g, ' ')).toContain('Rhein · Bonn');
+      expect(river.textContent).toContain('7,12 m');
+      expect(river.classList.contains('high')).toBe(true);
+      expect(river.querySelector('.trend.up')).not.toBeNull();
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/stations/BONN/W/'))).toBe(true);
+      el.remove();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('zeigt keinen Pegel, wenn er abgeschaltet ist', async () => {
+      const el = await mount({});
+      expect(el.shadowRoot!.querySelector('.river')).toBeNull();
     });
   });
 
