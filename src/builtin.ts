@@ -1,7 +1,7 @@
 import raw from '../catalog/catalog.json';
 import { parseCatalog, type CatalogResult } from './catalog';
 
-/** Der mitgelieferte Katalog (Bonn/Beuel, Hangelar, Flughafen), fest in die Karte eingebaut. */
+/** Der mitgelieferte Katalog (Raum Bonn/Köln mit Hangelar und Flughafen), fest in die Karte eingebaut. */
 export function builtinCatalog(): CatalogResult {
   return parseCatalog(raw);
 }

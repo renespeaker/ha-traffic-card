@@ -19,12 +19,12 @@ describe('discoverRoutes', () => {
   it('findet Waze-Fahrzeiten und nimmt Namen und Weg aus dem Sensor, nach Namen sortiert', () => {
     const states = {
       'sensor.zuhause_koeln': waze('Zuhause → Köln', 'A59'),
-      'sensor.bonn_zentrum': waze('Beuel → Bonn Zentrum', 'Sankt Augustiner Straße; Kennedybrücke'),
+      'sensor.bonn_zentrum': waze('Zuhause → Bonn Zentrum', 'Sankt Augustiner Straße; Kennedybrücke'),
       'sensor.temperatur': { state: '21', attributes: { friendly_name: 'Temperatur' } },
       'binary_sensor.waze': waze('Kein Sensor'),
     };
     expect(discoverRoutes(states)).toEqual([
-      { name: 'Beuel → Bonn Zentrum', via: 'Sankt Augustiner Straße; Kennedybrücke', entities: ['sensor.bonn_zentrum'], arrive: '' },
+      { name: 'Zuhause → Bonn Zentrum', via: 'Sankt Augustiner Straße; Kennedybrücke', entities: ['sensor.bonn_zentrum'], arrive: '' },
       { name: 'Zuhause → Köln', via: 'A59', entities: ['sensor.zuhause_koeln'], arrive: '' },
     ]);
   });
@@ -39,15 +39,15 @@ describe('discoverRoutes', () => {
   it('zeigt mit order nur diese Strecken, in dieser Reihenfolge', () => {
     const states = {
       'sensor.hbf': waze('Waze Home BN Hbf Home BN Hbf'),
-      'sensor.bnlw': waze('Waze Home BNLW Home BNLW'),
-      'sensor.hq': waze('Waze Home HQ Home HQ'),
-      'sensor.kita': waze('Waze Home KiTa Home KiTa'),
-      'sensor.schule': waze('Waze Home Schule Home Schule'),
+      'sensor.werk': waze('Waze Home Werk Home Werk'),
+      'sensor.zentrale': waze('Waze Home Zentrale Home Zentrale'),
+      'sensor.sportplatz': waze('Waze Home Sportplatz Home Sportplatz'),
+      'sensor.buero': waze('Waze Home Büro Home Büro'),
     };
-    expect(discoverRoutes(states, ['Schule', 'bnlw', 'KiTa', 'HQ', 'Gibt es nicht']).map((r) => r.name)).toEqual([
-      'Schule', 'BNLW', 'KiTa', 'HQ',
+    expect(discoverRoutes(states, ['Büro', 'werk', 'Sportplatz', 'Zentrale', 'Gibt es nicht']).map((r) => r.name)).toEqual([
+      'Büro', 'Werk', 'Sportplatz', 'Zentrale',
     ]);
-    expect(discoverRoutes(states).map((r) => r.name)).toEqual(['Bonn Hauptbahnhof', 'BNLW', 'HQ', 'KiTa', 'Schule']);
+    expect(discoverRoutes(states).map((r) => r.name)).toEqual(['Bonn Hauptbahnhof', 'Büro', 'Sportplatz', 'Werk', 'Zentrale']);
   });
 });
 
@@ -89,11 +89,11 @@ describe('summarizeRoute', () => {
 describe('shortRouteName', () => {
   it('kürzt die Namen der Waze-Sensoren auf das Ziel', () => {
     expect(
-      ['Waze Home BN Hbf Home BN Hbf', 'Waze Home BNLW Home BNLW', 'Waze Home HQ Home HQ', 'Waze Home KiTa Home KiTa', 'Waze Home Schule Travel Time'].map(shortRouteName),
-    ).toEqual(['Bonn Hauptbahnhof', 'BNLW', 'HQ', 'KiTa', 'Schule']);
+      ['Waze Home BN Hbf Home BN Hbf', 'Waze Home Werk Home Werk', 'Waze Home Zentrale Home Zentrale', 'Waze Home Sportplatz Home Sportplatz', 'Waze Home Büro Travel Time'].map(shortRouteName),
+    ).toEqual(['Bonn Hauptbahnhof', 'Werk', 'Zentrale', 'Sportplatz', 'Büro']);
   });
   it('lässt eigene Namen stehen', () => {
-    expect(shortRouteName('Beuel → Köln')).toBe('Beuel → Köln');
+    expect(shortRouteName('Zuhause → Köln')).toBe('Zuhause → Köln');
     expect(shortRouteName('Waze')).toBe('Waze');
   });
 });

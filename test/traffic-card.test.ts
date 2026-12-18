@@ -115,8 +115,8 @@ describe('traffic-card', () => {
   });
 
   it('zeigt Titel, Untertitel und die Platzhalter der späteren Abschnitte', async () => {
-    const el = await mount({ title: 'Lage Beuel', subtitle: 'Wandpanel' });
-    for (const t of ['Lage Beuel', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt']) {
+    const el = await mount({ title: 'Lage Mitte', subtitle: 'Wandpanel' });
+    for (const t of ['Lage Mitte', 'Wandpanel', 'Noch keine Strecken eingerichtet', 'Verkehrslage folgt']) {
       expect(text(el)).toContain(t);
     }
   });
@@ -158,11 +158,11 @@ describe('traffic-card', () => {
     });
 
     it('zeigt je Strecke Name, Weg, Median und Spanne aus den Sensoren von Home Assistant', async () => {
-      const el = await mount({ routes: [{ name: 'Beuel → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b', 'sensor.c'] }] });
+      const el = await mount({ routes: [{ name: 'Zuhause → Köln', via: 'A59', entities: ['sensor.a', 'sensor.b', 'sensor.c'] }] });
       el.hass = { states: { 'sensor.a': { state: '31' }, 'sensor.b': { state: '35.4' }, 'sensor.c': { state: '44' } } };
       await el.updateComplete;
       const route = el.shadowRoot!.querySelector('.route')!.textContent!.replace(/\s+/g, ' ');
-      expect(route).toContain('Beuel → Köln');
+      expect(route).toContain('Zuhause → Köln');
       expect(route).toContain('A59');
       expect(route).toContain('35 min');
       expect(route).toContain('31–44');
@@ -173,7 +173,7 @@ describe('traffic-card', () => {
       vi.setSystemTime(new Date(2026, 11, 7, 8, 10));
       const at = (daysAgo: number) => new Date(2026, 11, 7 - daysAgo, 8, 0).getTime();
       const callWS = vi.fn(async (_message: unknown) => ({ 'sensor.a': [{ start: at(7), mean: 26 }, { start: at(14), mean: 30 }, { start: at(21), mean: 27 }] }));
-      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'] }] });
+      const el = await mount({ routes: [{ name: 'Zuhause → Köln', entities: ['sensor.a'] }] });
       el.hass = { states: { 'sensor.a': { state: '35' } }, callWS };
       await settle(el);
       const route = el.shadowRoot!.querySelector('.route')!;
@@ -210,7 +210,7 @@ describe('traffic-card', () => {
 
     it('nennt bei einer Ankunftszeit die späteste Abfahrt', async () => {
       vi.setSystemTime(new Date(2026, 11, 8, 6, 30));
-      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'], arrive: '08:00' }] });
+      const el = await mount({ routes: [{ name: 'Zuhause → Köln', entities: ['sensor.a'], arrive: '08:00' }] });
       el.hass = { states: { 'sensor.a': { state: '38' } } };
       await el.updateComplete;
       expect(el.shadowRoot!.querySelector('.rleave')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('los bis 07:22');
@@ -220,22 +220,22 @@ describe('traffic-card', () => {
       vi.setSystemTime(new Date(2026, 11, 7, 8, 10));
       const at = (daysAgo: number) => new Date(2026, 11, 7 - daysAgo, 8, 0).getTime();
       const callWS = vi.fn(async (_message: unknown) => ({ 'sensor.a': [{ start: at(7), mean: 26 }, { start: at(14), mean: 28 }] }));
-      const el = await mount({ routes: [{ name: 'Beuel → Köln', entities: ['sensor.a'] }] });
+      const el = await mount({ routes: [{ name: 'Zuhause → Köln', entities: ['sensor.a'] }] });
       const status = () => el.shadowRoot!.querySelector('.status')!;
       expect(status().textContent).toContain('Lage ruhig');
       el.hass = { states: { 'sensor.a': { state: '48' } }, callWS };
       await settle(el);
       expect(status().classList.contains('bad')).toBe(true);
       expect(status().textContent!.replace(/\s+/g, ' ')).toContain('Lage kritisch');
-      expect(status().textContent).toContain('Beuel → Köln +21 min');
+      expect(status().textContent).toContain('Zuhause → Köln +21 min');
     });
 
     it('findet Waze-Sensoren von selbst, wenn keine Strecken eingetragen sind', async () => {
       const el = await mount({});
-      el.hass = { states: { 'sensor.beuel_koeln': { state: '34.6', attributes: { attribution: 'Powered by Waze', friendly_name: 'Beuel → Köln', route: 'A59' } } } };
+      el.hass = { states: { 'sensor.zuhause_koeln': { state: '34.6', attributes: { attribution: 'Powered by Waze', friendly_name: 'Zuhause → Köln', route: 'A59' } } } };
       await el.updateComplete;
       const route = el.shadowRoot!.querySelector('.route')!.textContent!.replace(/\s+/g, ' ');
-      expect(route).toContain('Beuel → Köln');
+      expect(route).toContain('Zuhause → Köln');
       expect(route).toContain('35 min');
       expect(route).toContain('A59');
     });
@@ -332,8 +332,8 @@ describe('traffic-card', () => {
 
     it('zeigt für selbst gefundene Strecken werktags die späteste Abfahrt', async () => {
       vi.setSystemTime(new Date(2026, 11, 18, 7, 30)); // Freitag
-      const el = await mount({ arrive: { schule: '07:55' } });
-      el.hass = { states: { 'sensor.s': waze('Waze Home Schule Home Schule', 12), 'sensor.k': waze('Waze Home KiTa Home KiTa', 9) } };
+      const el = await mount({ arrive: { büro: '07:55' } });
+      el.hass = { states: { 'sensor.s': waze('Waze Home Büro Home Büro', 12), 'sensor.k': waze('Waze Home Sportplatz Home Sportplatz', 9) } };
       await settle(el);
       const leaves = [...el.shadowRoot!.querySelectorAll('.rleave')].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
       expect(leaves).toEqual(['los bis 07:43']);
@@ -341,15 +341,15 @@ describe('traffic-card', () => {
 
     it('zeigt am Wochenende keine Abfahrt', async () => {
       vi.setSystemTime(new Date(2026, 11, 19, 7, 30)); // Samstag
-      const el = await mount({ arrive: { Schule: '07:55' } });
-      el.hass = { states: { 'sensor.s': waze('Waze Home Schule Home Schule', 12) } };
+      const el = await mount({ arrive: { Büro: '07:55' } });
+      el.hass = { states: { 'sensor.s': waze('Waze Home Büro Home Büro', 12) } };
       await settle(el);
       expect(el.shadowRoot!.querySelector('.rleave')).toBeNull();
     });
 
     it('lehnt eine falsche Uhrzeit ab', () => {
       const el = document.createElement('traffic-card') as TrafficCard;
-      expect(() => el.setConfig({ arrive: { Schule: 'früh' } })).toThrow(/arrive/);
+      expect(() => el.setConfig({ arrive: { Büro: 'früh' } })).toThrow(/arrive/);
     });
   });
 
@@ -423,14 +423,14 @@ describe('traffic-card', () => {
         return { start: t, mean: new Date(t).getHours() === 8 ? 25 : 12 };
       });
       const callWS = vi.fn(async (m: unknown) => ((m as { type: string }).type === 'recorder/statistics_during_period' ? { 'sensor.a': rows } : {}));
-      const el = await mount({ routes: [{ name: 'Schule', entities: ['sensor.a'] }] });
+      const el = await mount({ routes: [{ name: 'Büro', entities: ['sensor.a'] }] });
       el.hass = { states: { 'sensor.a': { state: '12' } }, callWS };
       await settle(el);
       expect(el.shadowRoot!.querySelector('.week')).toBeNull();
       el.shadowRoot!.querySelector<HTMLElement>('.route')!.click();
       await settle(el);
       const week = el.shadowRoot!.querySelector('.week')!;
-      expect(week.textContent).toContain('Wann ist es frei? · Schule');
+      expect(week.textContent).toContain('Wann ist es frei? · Büro');
       expect(week.querySelectorAll('.wc')).toHaveLength(7 * 17);
       expect(week.querySelector('.wsum')!.textContent!.replace(/\s+/g, ' ')).toContain('Am zähesten: Mo 8 Uhr (25 min)');
       await vi.advanceTimersByTimeAsync(30_000);

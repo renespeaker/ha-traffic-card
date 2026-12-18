@@ -1079,13 +1079,13 @@ function et(e) {
 }
 function tt(e) {
 	if (e === void 0) return [];
-	if (!$e(e)) throw Error("traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]");
+	if (!$e(e)) throw Error("traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Büro, Sportplatz]");
 	return e;
 }
 var nt = /^([01]?\d|2[0-3]):[0-5]\d$/;
 function rt(e) {
 	if (e === void 0) return {};
-	let t = "traffic-card: arrive muss Kachelnamen mit Uhrzeiten nennen, z. B. Schule: \"07:55\"";
+	let t = "traffic-card: arrive muss Kachelnamen mit Uhrzeiten nennen, z. B. Büro: \"07:55\"";
 	if (typeof e != "object" || !e || Array.isArray(e)) throw Error(t);
 	let n = {};
 	for (let [r, i] of Object.entries(e)) {

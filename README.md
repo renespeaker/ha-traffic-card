@@ -1,13 +1,19 @@
 # Verkehrskarte fürs Wall Panel
 
-Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
+Eine Home-Assistant-Dashboard-Karte, die ein Wall Panel (1280 × 1024, quer) mit einem Verkehrs-Lagebild füllt.
 
-Stand: Die Karte zeigt Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos entlang Beuel → Bonn → Köln. Unten zeigt ein Band jede Autobahn in der Nähe mit ihrer Lage (frei, Meldung, zähfließend, Stau, gesperrt). Die Karte gibt es hell und dunkel.
+![Vorschau mit Beispieldaten, hell](docs/vorschau.png)
+
+![Vorschau mit Beispieldaten, dunkel](docs/vorschau-dunkel.png)
+
+*Vorschau mit ausgedachten Fahrzeiten und Meldungen; Kamerabilder und Verkehrskarte sind hier Platzhalter.*
+
+Die Karte zeigt oben die Gesamtlage und Fahrzeiten aus Home-Assistant-Sensoren, in der Mitte eine Verkehrskarte und links und rechts bis zu 16 Kamerabilder, eingebettete Seiten und Videos aus einem Katalog (mitgeliefert: Raum Bonn/Köln). Unten zeigt ein Band jede Autobahn in der Nähe mit ihrer Lage (frei, Meldung, zähfließend, Stau, gesperrt), dazu geplante Baustellen. Gleiches Aussehen wie die anderen Wall-Panel-Karten, hell und dunkel, siehe [docs/design-system.md](docs/design-system.md).
 
 - Entwurf: [docs/superpowers/specs/2026-12-07-traffic-card-design.md](docs/superpowers/specs/2026-12-07-traffic-card-design.md)
 - Bauplan dieses Abschnitts: [docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md](docs/superpowers/plans/2026-12-07-probetest-und-bilderwand.md)
 
-`catalog/catalog.json` ist der Katalog für Bonn/Beuel, Hangelar, den Flughafen Köln/Bonn und Köln, dazu Verkehrskarten von Verkehr.NRW (Standard) und Waze. `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
+`catalog/catalog.json` ist der Katalog für Bonn, Hangelar, den Flughafen Köln/Bonn und Köln, dazu Verkehrskarten von Verkehr.NRW (Standard) und Waze. `catalog/catalog.example.json` zeigt nur das Format. Die Verkehrskameras der Stadt Bonn stehen als gesperrt im Katalog: Die Stadt verbietet das Einbetten in fremde Seiten und weist den direkten Bildabruf ab (getestet am 07.12.2026).
 
 ## 1. Probetest am Wandpanel
 
@@ -23,19 +29,19 @@ Quellen mit Fehler bekommen im Katalog `access: blocked` oder fliegen aus der Au
 
 1. In Home Assistant HACS öffnen, oben rechts das Menü → „Benutzerdefinierte Repositories“.
 2. `https://github.com/renespeaker/ha-traffic-card` eintragen, Typ „Dashboard“, hinzufügen.
-3. „Traffic Card“ in HACS suchen und herunterladen. HACS trägt die Ressource `/hacsfiles/ha-traffic-card/ha-traffic-card.js` selbst ein.
+3. „ha-traffic-card“ in HACS suchen und herunterladen. HACS trägt die Ressource `/hacsfiles/ha-traffic-card/ha-traffic-card.js` selbst ein.
 4. Browser neu laden, dann eine Ansicht vom Typ `panel` anlegen, mit dieser Karte als einziger Karte:
 
 ```yaml
 type: custom:traffic-card
 ```
 
-Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn/Beuel, Hangelar, Flughafen) in der Standardaufteilung. Alles Weitere ist freiwillig:
+Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn, Hangelar, Flughafen) in der Standardaufteilung. Alles Weitere ist freiwillig:
 
 ```yaml
 type: custom:traffic-card
 title: Lagebild
-subtitle: Bonn · Beuel
+subtitle: Bonn
 left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 left_name: Bonn                        # Überschrift der Kamerabereiche
@@ -57,10 +63,10 @@ Nach einer neuen Version den Browser am Wandpanel neu laden, sonst läuft die al
 
 Die Karte rechnet nicht selbst, sie liest Fahrzeit-Sensoren aus Home Assistant (Zustand in Minuten). Nennt eine Strecke mehrere Sensoren, zeigt die Karte den Median und die Spanne; ein einzelner Ausreißer verschiebt den Wert dann nicht. Werte, die seit mehr als 20 Minuten nicht gemeldet wurden, zählen nicht mit.
 
-Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Den Namen kürzt sie: „Waze“, „Home“ und „Travel Time“ fallen weg, eine doppelte Hälfte steht nur einmal da, „BN Hbf“ wird „Bonn Hauptbahnhof“ (aus „Waze Home KiTa Home KiTa“ wird „KiTa“). Welche Strecken die Karte zeigt und in welcher Reihenfolge von links nach rechts, legt `route_order` mit den Kachelnamen fest. Nicht genannte Strecken blendet sie aus, die Sensoren bleiben in Home Assistant (gut für Strecken auf Vorrat). Ohne `route_order` zeigt sie alle nach Namen:
+Ohne `routes:` findet die Karte alle Sensoren von „Waze Travel Time“ von selbst und zeigt sie mit ihrem Namen aus Home Assistant und dem Weg, den Waze nennt. Den Namen kürzt sie: „Waze“, „Home“ und „Travel Time“ fallen weg, eine doppelte Hälfte steht nur einmal da, „BN Hbf“ wird „Bonn Hauptbahnhof“ (aus „Waze Home Büro Home Büro“ wird „Büro“). Welche Strecken die Karte zeigt und in welcher Reihenfolge von links nach rechts, legt `route_order` mit den Kachelnamen fest. Nicht genannte Strecken blendet sie aus, die Sensoren bleiben in Home Assistant (gut für Strecken auf Vorrat). Ohne `route_order` zeigt sie alle nach Namen:
 
 ```yaml
-route_order: [Schule, BNLW, KiTa, HQ]
+route_order: [Büro, Hauptbahnhof, Innenstadt, Flughafen]
 ```
 
 Eigene `routes:` braucht nur, wer Strecken umbenennen, mehrere Quellen je Strecke zusammenfassen oder eine Ankunftszeit setzen will.
@@ -69,24 +75,24 @@ Sensoren anlegen, ohne Schlüssel: Einstellungen → Geräte & Dienste → Integ
 
 ```yaml
 type: custom:traffic-card
-subtitle: Beuel → Bonn → Köln
+subtitle: Bonn → Köln
 routes:
-  - name: Beuel → Bonn Zentrum
+  - name: Zuhause → Bonn Zentrum
     via: Kennedybrücke
-    entities: [sensor.beuel_bonn_zentrum]
-  - name: Beuel → Köln Deutz
+    entities: [sensor.zuhause_bonn_zentrum]
+  - name: Zuhause → Köln Deutz
     via: A59
     arrive: '08:00'
-    entities: [sensor.beuel_koeln_deutz, sensor.here_beuel_koeln_deutz]
-  - name: Beuel → Flughafen
+    entities: [sensor.zuhause_koeln_deutz, sensor.here_zuhause_koeln_deutz]
+  - name: Zuhause → Flughafen
     via: A59
-    entities: [sensor.beuel_flughafen]
-  - name: Köln Deutz → Beuel
+    entities: [sensor.zuhause_flughafen]
+  - name: Köln Deutz → Zuhause
     via: A59
-    entities: [sensor.koeln_deutz_beuel]
-  - name: Bonn Zentrum → Beuel
+    entities: [sensor.koeln_deutz_zuhause]
+  - name: Bonn Zentrum → Zuhause
     via: Kennedybrücke
-    entities: [sensor.bonn_zentrum_beuel]
+    entities: [sensor.bonn_zentrum_zuhause]
 ```
 
 Vergleich mit dem Üblichen: Die Karte liest aus dem Verlauf von Home Assistant die stündlichen Mittelwerte der letzten vier Wochen und zeigt, wie die aktuelle Fahrzeit gegenüber derselben Stunde am selben Wochentag liegt („+8 min“, „wie üblich“). Das erscheint von selbst, sobald ein Sensor für diese Stunde mindestens zwei Vorwochen Verlauf hat.
@@ -99,8 +105,8 @@ Losfahren: Mit `arrive` nennst du je Strecke die Uhrzeit, zu der du ankommen wil
 
 ```yaml
 arrive:
-  Schule: '07:55'
-  KiTa: '08:15'
+  Büro: '07:50'
+  Hauptbahnhof: '08:15'
 ```
 
 Wann ist es frei? Antippen einer Fahrzeit-Kachel zeigt in der Mitte für diese Strecke eine Wochenübersicht (Mo–So, 5–21 Uhr): die übliche Fahrzeit aus den letzten vier Wochen der Langzeitstatistik, von frei (grün) bis zäh (rot), dazu die ruhigste Stunde werktags und die zäheste. Erneut antippen oder 30 Sekunden warten schließt sie.
@@ -160,7 +166,7 @@ Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 - Eingebettete Seiten mit Takt werden im Takt verdeckt neu geladen und erst getauscht, wenn sie fertig sind. Sie laufen eingesperrt (`sandbox`), können das Wandpanel also nicht auf eine andere Seite umleiten.
 - Lädt eine Quelle nicht, steht dort „keine Verbindung“. Bilder erholen sich beim nächsten Takt, spätestens nach 60 Sekunden; Videos werden alle 30 Sekunden neu versucht.
 - Ein Umschalter in der Kopfzeile (z. B. „Köln“) ersetzt eine Seite durch andere Kacheln; nochmal antippen stellt sie wieder her. Die Wahl bleibt nach dem Neuladen erhalten.
-- Antippen der Karte in der Mitte wechselt zur nächsten Karte (Bonn/Beuel, Bonn–Köln).
+- Antippen der Karte in der Mitte wechselt zur nächsten Karte (Bonn, Bonn–Köln).
 - Antippen vergrößert eine Kachel über den Mittelteil. Nochmal antippen oder 30 Sekunden warten schließt sie.
 - Ist der Katalog nicht ladbar, steht die Adresse mit dem Grund auf dem Bildschirm; alle 60 Sekunden folgt ein neuer Versuch.
 
@@ -180,6 +186,7 @@ npm install
 npm test
 npm run typecheck
 npm run build
+node test/preview.mjs   # Vorschaubilder in docs/ (braucht Playwright, nach dem Build)
 ```
 
 `dist/ha-traffic-card.js` ist eingecheckt, damit die Datei ohne Build kopiert werden kann.
