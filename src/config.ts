@@ -41,6 +41,10 @@ export interface CardConfig {
   /** Pegel aus PEGELONLINE (Kurzname, z. B. BONN) für die Kopfkarte; leer heißt keiner. */
   river: string;
   river_name: string;
+  /** Ereignis-Entität des Feedreaders, 'auto' sucht „Bonn überbrückt“, '' aus. */
+  ticker: string;
+  /** Fester Hinweis im Autobahn-Band, '' aus. */
+  note: string;
   /** Band mit den Meldungen der Autobahnen. */
   info: boolean;
   /** Autobahnen, deren Meldungen gezeigt werden. */
@@ -142,6 +146,22 @@ function riverOf(raw: unknown): string {
   return raw.trim().toUpperCase();
 }
 
+export const DEFAULT_NOTE = 'Nordbrücke für Autos voraussichtlich ab Q2 2028';
+
+function tickerOf(raw: unknown): string {
+  if (raw === undefined || raw === true) return 'auto';
+  if (raw === false) return '';
+  if (typeof raw !== 'string' || !/^(auto|event\.\w+)$/.test(raw.trim())) throw new Error('traffic-card: ticker muss eine Entität wie event.bonn_uberbruckt sein, auto oder false');
+  return raw.trim();
+}
+
+function noteOf(raw: unknown): string {
+  if (raw === undefined) return DEFAULT_NOTE;
+  if (raw === false) return '';
+  if (typeof raw !== 'string') throw new Error('traffic-card: note muss ein Text sein oder false');
+  return raw.trim();
+}
+
 function roadList(raw: unknown): string[] {
   if (raw === undefined) return [...DEFAULT_ROADS];
   if (!isStringList(raw) || raw.some((r) => !/^[AB]\d{1,3}$/.test(r))) {
@@ -191,6 +211,8 @@ export function parseConfig(raw: unknown): CardConfig {
     info: c.info !== false,
     river: riverOf(c.river),
     river_name: typeof c.river_name === 'string' ? c.river_name : 'Rhein · Bonn',
+    ticker: tickerOf(c.ticker),
+    note: noteOf(c.note),
     roads: roadList(c.roads),
     radius_km: radiusOf(c.radius_km),
     link_close_s: linkCloseOf(c.link_close_s),

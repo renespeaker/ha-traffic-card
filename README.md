@@ -103,6 +103,8 @@ arrive:
   KiTa: '08:15'
 ```
 
+Wann ist es frei? Antippen einer Fahrzeit-Kachel zeigt in der Mitte für diese Strecke eine Wochenübersicht (Mo–So, 5–21 Uhr): die übliche Fahrzeit aus den letzten vier Wochen der Langzeitstatistik, von frei (grün) bis zäh (rot), dazu die ruhigste Stunde werktags und die zäheste. Erneut antippen oder 30 Sekunden warten schließt sie.
+
 Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die echten stehen nach dem Anlegen unter Einstellungen → Geräte & Dienste → Entitäten.
 
 ## 4. Meldungen und Erscheinungsbild
@@ -110,6 +112,8 @@ Gezeigt werden höchstens sechs Strecken. Die Sensornamen sind Beispiele; die ec
 Unten steht ein Band mit den Autobahnen aus `roads:` und ihrer Lage aus den Meldungen der Autobahn GmbH (`verkehr.autobahn.de`): „frei“, „Meldung“, „zähfließend“, „Stau“ oder „gesperrt“, darunter die Meldungen selbst, alle fünf Minuten neu, ohne Schlüssel. Es zählen nur Meldungen im Umkreis von `radius_km` um den Standort aus Home Assistant (Einstellungen → System → Allgemein). Bundesstraßen liefert diese Schnittstelle nicht. Antwortet die Quelle nicht, steht dort „nicht erreichbar“.
 
 Darunter stehen bis zu zwei geplante Baustellen oder Sperrungen, die in den nächsten sieben Tagen beginnen, mit Beginn und Ende (einmal je halbe Stunde neu).
+
+Ticker „Bonn überbrückt“: In Home Assistant unter Einstellungen → Geräte & Dienste → Integration hinzufügen → „Feedreader“ die Adresse `https://www.xn--bonn-berbrckt-0obf.de/nordbruecke/aktueller-stand/feed/` eintragen. Die Karte findet die neue `event.…`-Entität von selbst und zeigt die neueste Meldung der letzten drei Tage unten im Band.
 
 Rechts im Kopf steht der Rheinpegel aus PEGELONLINE (`pegelonline.wsv.de`, ohne Schlüssel, alle 15 Minuten neu) mit Pfeil, wenn er in drei Stunden um mehr als 5 cm steigt oder fällt. Über dem mittleren Hochwasser wird er blau.
 
@@ -122,6 +126,8 @@ radius_km: 25          # Umkreis um den Standort aus Home Assistant
 link_close_s: 45       # so lange bleibt eine über eine Kachel geöffnete Seite offen
 river: BONN            # Pegel aus PEGELONLINE, false blendet ihn aus
 river_name: Rhein · Bonn
+ticker: auto           # neueste Meldung von „Bonn überbrückt“ (Feedreader), eine event.…-Entität oder false
+note: Nordbrücke für Autos voraussichtlich ab Q2 2028   # fester Hinweis oben rechts im Band, false blendet ihn aus
 ```
 
 ## 5. Katalogformat
