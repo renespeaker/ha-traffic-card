@@ -111,6 +111,7 @@ describe('tc-tile', () => {
     vi.advanceTimersByTime(10_000);
     await el.updateComplete;
     expect(el.hasAttribute('stale')).toBe(true);
+    expect(q(el, '.old')!.textContent).toBe('vor 2 min');
   });
 
   const embed = (over: Partial<Source> = {}) => source({ kind: 'embed', url: 'https://example.org/view', access: 'embed_only', ...over });

@@ -21,12 +21,16 @@ export class TcTile extends LitElement {
   @property({ type: Boolean, reflect: true }) expanded = false;
   /** Sekunden, nach denen ein über eine Verknüpfung geöffneter Tab von selbst schließt. */
   @property({ attribute: false }) linkCloseS = 45;
+  /** Als schmaler Knopf statt als Bildkachel, für Verknüpfungen. */
+  @property({ type: Boolean, reflect: true }) compact = false;
 
   @state() private loaderSrc = '';
   @state() private shownSrc = '';
   @state() private failed = false;
   @state() private linkState: 'idle' | 'open' | 'blocked' = 'idle';
   @state() private frames: Frame[] = [];
+  /** Minuten seit dem letzten Bild, solange es veraltet ist. */
+  @state() private staleMin: number | null = null;
 
   private lastOk: number | null = null;
   private frameKey = 0;
@@ -88,23 +92,60 @@ export class TcTile extends LitElement {
       right: 8px;
       bottom: 8px;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 8px;
       color: #fff;
       white-space: nowrap;
       pointer-events: none;
     }
     .bar > span {
+      flex: none;
       padding: 3px 8px;
       border-radius: 6px;
       background: rgba(0, 0, 0, 0.45);
       font-weight: 600;
     }
-    .name {
+    .bar > span.name {
+      flex: 0 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
       margin-right: auto;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      line-height: 1.25;
+    }
+    .bar > span.old {
+      background: var(--warn, #c98a00);
+      color: #16202a;
+    }
+    .bar > span.open {
+      display: none;
+    }
+    :host([compact]) {
+      background: var(--card, #fff);
+      color: var(--text, #16202a);
+      border: 1.5px solid var(--border, #b5c0ca);
+      border-radius: 10px;
+    }
+    :host([compact]) .note {
+      display: none;
+    }
+    :host([compact]) .bar {
+      inset: 0 14px;
+      align-items: center;
+      color: inherit;
+    }
+    :host([compact]) .bar > span {
+      background: none;
+      padding: 0;
+      font-size: 14px;
+    }
+    :host([compact]) .bar > span.open {
+      display: inline;
+      color: var(--muted, #55626e);
+      font-size: 13px;
     }
     .bar > span:empty {
       display: none;
@@ -167,7 +208,11 @@ export class TcTile extends LitElement {
     }
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('failed') && (changed.get('failed') !== undefined || this.failed)) {
+      const id = this.source?.id;
+      if (id !== undefined) this.dispatchEvent(new CustomEvent('tc-health', { detail: { id, ok: !this.failed }, bubbles: true, composed: true }));
+    }
     const video = this.shadowRoot?.querySelector('video');
     if (video && !this.detachVideo && !this.retryTimer && this.isConnected) this.startVideo(video);
   }
@@ -269,7 +314,10 @@ export class TcTile extends LitElement {
   }
 
   private checkStale(): void {
-    this.toggleAttribute('stale', isStale(this.lastOk, this.source?.interval_s, Date.now()));
+    const now = Date.now();
+    const stale = isStale(this.lastOk, this.source?.interval_s, now);
+    this.toggleAttribute('stale', stale);
+    this.staleMin = stale && this.lastOk !== null ? Math.round((now - this.lastOk) / 60_000) : null;
   }
 
   private onImageLoad(): void {
@@ -330,7 +378,12 @@ export class TcTile extends LitElement {
       ${this.failed ? html`<div class="note">keine Verbindung</div>` : nothing}
       <div class="bar">
         <span class="name">${src.name}</span>
-        ${src.kind === 'hls' ? html`<span class="live">LIVE</span>` : html`<span>${intervalLabel(src.interval_s)}</span>`}
+        ${src.kind === 'hls'
+          ? html`<span class="live">LIVE</span>`
+          : this.staleMin !== null
+            ? html`<span class="old">vor ${this.staleMin} min</span>`
+            : html`<span>${intervalLabel(src.interval_s)}</span>`}
+        ${src.kind === 'link' ? html`<span class="open">${this.linkState === 'open' ? 'geöffnet' : this.linkState === 'blocked' ? 'Pop-up blockiert' : 'öffnen ↗'}</span>` : nothing}
       </div>
       ${src.interactive && src.kind === 'embed' && !blocked
         ? html`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>`

@@ -7,6 +7,7 @@ import { loadNotices, nearNotices, roadStates, type Notice } from './info';
 import { compareToUsual, usualMinutes, type StatisticRow, type UsualComparison } from './usual';
 import { leaveBy, overallStatus } from './status';
 import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
+import { KEEP_MS, addSample, laterHint, parseHistory, routeRoads, trendOf, type Sample } from './trend';
 import './tile';
 
 const RETRY_MS = 60_000;
@@ -19,6 +20,11 @@ const USUAL_MS = 3_600_000;
 const USUAL_DAYS = 29;
 const MAX_NOTICES = 4;
 const TOGGLE_KEY = 'traffic-card-toggle';
+/** So lange bleibt eine Kachel ohne Bild ausgeblendet, danach versucht sie es neu. */
+const HIDE_MS = 300_000;
+const ROAD_RANK = ['frei', 'meldung', 'zaeh', 'stau', 'gesperrt'];
+const TREND_ARROW = { up: '↗', down: '↘', flat: '→' } as const;
+const TREND_TITLE = { up: 'wird länger', down: 'wird kürzer', flat: 'bleibt gleich' } as const;
 
 function readStoredToggle(): string | null {
   try {
@@ -61,6 +67,13 @@ export class TrafficCard extends LitElement {
   @state() private usual = new Map<string, number>();
   private usualTimer?: ReturnType<typeof setInterval>;
   private usualState: 'idle' | 'loading' | 'done' = 'idle';
+  /** Übliche Fahrzeit je Sensor für die nächste Stunde. */
+  @state() private usualNext = new Map<string, number>();
+  /** Letzte Messwerte je Sensor für die Tendenz. */
+  private samples = new Map<string, Sample[]>();
+  private historyKey = '';
+  /** Kacheln ohne Bild seit diesem Zeitpunkt; sie machen eine Weile Platz. */
+  @state() private failedAt = new Map<string, number>();
   private infoRun = 0;
   @state() private activeToggle: string | null = readStoredToggle();
   /** Wird nur ersetzt, wenn sich eine angezeigte Fahrzeit ändert; spart Neuzeichnen bei jedem Zustandswechsel in HA. */
@@ -333,6 +346,43 @@ export class TrafficCard extends LitElement {
       font-weight: 400;
       color: var(--muted);
     }
+    .trend {
+      font-style: normal;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .trend.up {
+      color: var(--bad);
+    }
+    .trend.down {
+      color: var(--good);
+    }
+    .rbetter {
+      color: var(--good);
+      font-weight: 700;
+    }
+    .route.hit {
+      box-shadow: inset 0 0 0 2px var(--warn);
+    }
+    .route.hit.stau,
+    .route.hit.gesperrt {
+      box-shadow: inset 0 0 0 2px var(--bad);
+    }
+    .ralert {
+      flex: none;
+      padding: 1px 7px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+      color: var(--warn);
+    }
+    .route.hit.stau .ralert,
+    .route.hit.gesperrt .ralert {
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
+    }
     .rtime span.rdiff {
       margin-left: auto;
       align-self: center;
@@ -380,11 +430,27 @@ export class TrafficCard extends LitElement {
       min-height: 0;
     }
     .side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .side .grid {
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
       gap: 12px;
       min-height: 0;
+    }
+    .links {
+      display: flex;
+      gap: 12px;
+    }
+    .links tc-tile {
+      flex: 1;
+      height: 46px;
+      border-radius: 10px;
     }
     .slot {
       min-width: 0;
@@ -531,6 +597,7 @@ export class TrafficCard extends LitElement {
       this.clock = clockFormat.format(now);
       this.day = dayFormat.format(now);
       this.updateTravel();
+      this.expireFailed();
     }, CLOCK_MS);
     window.addEventListener('resize', this.onResize);
     if (typeof ResizeObserver !== 'undefined') {
@@ -610,16 +677,65 @@ export class TrafficCard extends LitElement {
       })) as Record<string, StatisticRow[] | undefined> | null;
       if (config !== this.config) return;
       const usual = new Map<string, number>();
+      const usualNext = new Map<string, number>();
+      const next = new Date(now.getTime() + 3_600_000);
       for (const id of ids) {
         const value = usualMinutes(result?.[id], now);
         if (value !== null) usual.set(id, value);
+        const later = usualMinutes(result?.[id], next);
+        if (later !== null) usualNext.set(id, later);
       }
       this.usual = usual;
+      this.usualNext = usualNext;
     } catch {
       this.usual = new Map();
+      this.usualNext = new Map();
     } finally {
       if (config === this.config && this.isConnected) this.usualState = 'done';
     }
+  }
+
+  /** Holt einmal je Streckenauswahl den Verlauf der letzten 45 Minuten, damit die Tendenz gleich nach dem Laden steht. */
+  private async loadHistory(): Promise<void> {
+    const hass = this._hass as { callWS?: (message: Record<string, unknown>) => Promise<unknown> } | undefined;
+    const ids = [...new Set(this.routes.flatMap((r) => r.entities))];
+    const key = ids.join(',');
+    if (typeof hass?.callWS !== 'function' || ids.length === 0 || key === this.historyKey) return;
+    this.historyKey = key;
+    const now = Date.now();
+    try {
+      const raw = await hass.callWS({
+        type: 'history/history_during_period',
+        start_time: new Date(now - KEEP_MS).toISOString(),
+        end_time: new Date(now).toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+      for (const [id, list] of parseHistory(raw, ids)) {
+        const merged = [...list, ...(this.samples.get(id) ?? [])].sort((a, b) => a.t - b.t);
+        this.samples.set(id, merged.filter((s, i) => i === 0 || s.t !== merged[i - 1].t));
+      }
+      this.requestUpdate();
+    } catch {
+      // Ohne Verlauf baut sich die Tendenz aus den laufenden Werten auf.
+    }
+  }
+
+  private onHealth(event: Event): void {
+    const { id, ok } = (event as CustomEvent<{ id: string; ok: boolean }>).detail;
+    if (ok === !this.failedAt.has(id)) return;
+    const next = new Map(this.failedAt);
+    if (ok) next.delete(id);
+    else next.set(id, Date.now());
+    this.failedAt = next;
+  }
+
+  private expireFailed(): void {
+    const now = Date.now();
+    if (![...this.failedAt.values()].some((t) => now - t > HIDE_MS)) return;
+    this.failedAt = new Map([...this.failedAt].filter(([, t]) => now - t <= HIDE_MS));
   }
 
   private applyTheme(): void {
@@ -695,7 +811,16 @@ export class TrafficCard extends LitElement {
       this.routes = routes;
       this.travelKey = '';
     }
-    const travel = routes.map((r) => summarizeRoute(states, r.entities, Date.now()));
+    const now = Date.now();
+    for (const id of new Set(routes.flatMap((r) => r.entities))) {
+      const entity = states?.[id] as { state?: string; last_updated?: string } | undefined;
+      const v = Number(entity?.state);
+      if (entity?.state === undefined || entity.state.trim() === '' || !Number.isFinite(v) || v < 0) continue;
+      const t = Date.parse(entity.last_updated ?? '');
+      this.samples.set(id, addSample(this.samples.get(id) ?? [], { t: Number.isFinite(t) ? t : now, v }, now));
+    }
+    void this.loadHistory();
+    const travel = routes.map((r) => summarizeRoute(states, r.entities, now));
     const key = JSON.stringify(travel);
     if (key === this.travelKey) return;
     this.travelKey = key;
@@ -776,26 +901,41 @@ export class TrafficCard extends LitElement {
         <div class="travel frame">Noch keine Strecken eingerichtet: In Home Assistant „Waze Travel Time“ hinzufügen, die Karte findet die Sensoren von selbst.</div>
       </section>`;
     }
+    const notices = this.nearby();
+    const roads = this.config && notices ? roadStates(this.config.roads, notices) : [];
+    const now = Date.now();
     return html`<section class="card">
       <div class="hd"><h2>Fahrzeiten</h2><span class="r">jetzt · im Vergleich zu üblich</span></div>
       <div class="travel">
         ${routes.map((route, index) => {
           const s = this.travel[index];
+          const minutes = s?.minutes ?? null;
+          const trend = trendOf(route.entities.map((id) => this.samples.get(id)), minutes, now);
+          const usualNext = median(route.entities.map((id) => this.usualNext.get(id)).filter((v): v is number => v !== undefined));
+          const hint = laterHint(minutes, usualNext === null ? null : Math.round(usualNext), new Date(now));
+          const own = routeRoads(route.via);
+          const hit = roads.filter((r) => r.level !== 'frei' && own.includes(r.road)).sort((a, b) => ROAD_RANK.indexOf(b.level) - ROAD_RANK.indexOf(a.level))[0];
           const has = s !== undefined && s.minutes !== null;
           const spread = has && s.count > 1 && s.min !== s.max ? `${s.min}–${s.max}` : '';
           const { usual, compared } = this.compareRoute(route, s);
           const leave = has && route.arrive !== '' ? leaveBy(route.arrive, s.minutes as number, new Date()) : null;
           return html`
-            <div class="route">
+            <div class="route ${hit ? `hit ${hit.level}` : ''}">
               <div class="rhead">
                 <div class="rname">${route.name}</div>
+                ${hit ? html`<div class="ralert">${hit.road} ${hit.label}</div>` : nothing}
                 ${leave ? html`<div class="rleave ${leave.state}">${leave.state === 'late' ? 'zu spät für' : 'los bis'} ${leave.state === 'late' ? route.arrive : leave.time}</div>` : nothing}
               </div>
               <div class="rtime">
                 ${has ? html`${s.minutes} <span>min</span>` : html`<span>keine Daten</span>`}
+                ${trend ? html`<i class="trend ${trend}" title=${TREND_TITLE[trend]}>${TREND_ARROW[trend]}</i>` : nothing}
                 ${compared ? html`<span class="rdiff ${compared.level}">${compared.label}</span>` : nothing}
               </div>
-              <div class="rsub">${[route.via, compared && usual !== null ? `üblich ${Math.round(usual)}` : '', spread].filter((t) => t !== '').join(' · ')}</div>
+              <div class="rsub">
+                ${hint ? html`<b class="rbetter">${hint}</b>` : nothing}${[hint ? '' : route.via, compared && usual !== null ? `üblich ${Math.round(usual)}` : '', spread]
+                  .filter((t) => t !== '')
+                  .map((t, i) => (i === 0 && !hint ? t : ` · ${t}`))}
+              </div>
             </div>
           `;
         })}
@@ -850,25 +990,39 @@ export class TrafficCard extends LitElement {
 
   private renderSide(name: 'left' | 'right', ids: string[], expandable: boolean) {
     const shown = this.shown(ids);
-    const expandedIndex = expandable && this.expandedId !== null ? shown.indexOf(this.expandedId) : -1;
-    const grid = sideGrid(shown.length);
-    const empty = Array.from({ length: grid.cols * grid.rows - shown.length });
+    const isLink = (id: string) => this.sources?.get(id)?.kind === 'link';
+    const links = shown.filter(isLink);
+    // Kacheln ohne Bild machen Platz, die vergrößerte bleibt.
+    const media = shown.filter((id) => !isLink(id) && (!this.failedAt.has(id) || id === this.expandedId));
+    const hidden = shown.length - links.length - media.length;
+    const expandedIndex = expandable && this.expandedId !== null ? media.indexOf(this.expandedId) : -1;
+    const base = sideGrid(media.length);
+    const grid = hidden > 0 ? { cols: base.cols, rows: Math.max(1, Math.ceil(media.length / base.cols)) } : base;
+    const empty = Array.from({ length: Math.max(0, grid.cols * grid.rows - media.length) });
+    const linkClose = this.config?.link_close_s ?? 45;
     return html`
-      <div class="side ${name}" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
-        ${shown.map((id, index) => {
-          const own = this.sources?.get(id);
-          const live = index === expandedIndex && own?.live !== undefined ? this.sources?.get(own.live) : undefined;
-          const source = live ?? own;
-          return html`<div class="slot">
-            <tc-tile
-              .source=${source}
-              .missingId=${source ? undefined : id}
-              .expanded=${index === expandedIndex}
-              .linkCloseS=${this.config?.link_close_s ?? 45}
-            ></tc-tile>
-          </div>`;
-        })}
-        ${empty.map(() => html`<div class="slot empty"></div>`)}
+      <div class="side ${name}">
+        <div class="grid" style="--cols: ${grid.cols}; --rows: ${grid.rows}">
+          ${media.map((id, index) => {
+            const own = this.sources?.get(id);
+            const live = index === expandedIndex && own?.live !== undefined ? this.sources?.get(own.live) : undefined;
+            const source = live ?? own;
+            return html`<div class="slot">
+              <tc-tile
+                .source=${source}
+                .missingId=${source ? undefined : id}
+                .expanded=${index === expandedIndex}
+                .linkCloseS=${linkClose}
+              ></tc-tile>
+            </div>`;
+          })}
+          ${empty.map(() => html`<div class="slot empty"></div>`)}
+        </div>
+        ${links.length > 0
+          ? html`<div class="links">
+              ${links.map((id) => html`<tc-tile compact .source=${this.sources?.get(id)} .linkCloseS=${linkClose}></tc-tile>`)}
+            </div>`
+          : nothing}
       </div>
     `;
   }
@@ -879,7 +1033,7 @@ export class TrafficCard extends LitElement {
     const { left, right } = this.sides(config);
     const inLeft = this.expandedId !== null && left.includes(this.expandedId);
     return html`
-      <div class="mid" @tc-toggle=${this.onToggle}>
+      <div class="mid" @tc-toggle=${this.onToggle} @tc-health=${this.onHealth}>
         ${this.renderSide('left', left, true)}
         ${this.renderCenter(config)}
         ${this.renderSide('right', right, !inLeft)}
