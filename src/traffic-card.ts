@@ -135,7 +135,7 @@ export class TrafficCard extends LitElement {
       padding: 16px;
       transform-origin: 0 0;
       display: grid;
-      grid-template-rows: 112px 132px minmax(0, 1fr) 128px;
+      grid-template-rows: 112px 138px minmax(0, 1fr) 128px;
       gap: 12px;
       background: var(--bg);
       color: var(--text);
@@ -143,7 +143,7 @@ export class TrafficCard extends LitElement {
       line-height: 1.3;
     }
     .stage.no-info {
-      grid-template-rows: 112px 132px minmax(0, 1fr);
+      grid-template-rows: 112px 138px minmax(0, 1fr);
     }
     .card {
       background: var(--card);
