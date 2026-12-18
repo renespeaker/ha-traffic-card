@@ -390,6 +390,55 @@ describe('traffic-card', () => {
     });
   });
 
+  describe('Bonn überbrückt', () => {
+    it('zeigt die neueste Meldung des Feeds und den Hinweis zur Nordbrücke', async () => {
+      vi.setSystemTime(new Date('2026-12-18T15:00:00Z'));
+      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('autobahn') ? {} : catalog));
+      const el = await mount({ info: true, roads: ['A565'] });
+      el.hass = {
+        states: {
+          'event.bonn_uberbruckt': { state: '2026-12-18T13:51:53Z', attributes: { title: 'Nordbrücke: Auftrag vergeben', link: 'https://www.xn--bonn-berbrckt-0obf.de/x/' } },
+        },
+      };
+      await settle(el);
+      const tick = el.shadowRoot!.querySelector('.fline.tick')!;
+      expect(tick.textContent!.replace(/\s+/g, ' ').trim()).toBe('vor 1 Std. · Nordbrücke: Auftrag vergeben');
+      expect(tick.getAttribute('data-src')).toBe('Bonn überbrückt');
+      expect(el.shadowRoot!.querySelector('.info .note')!.textContent).toBe('Nordbrücke für Autos voraussichtlich ab Q2 2028');
+    });
+
+    it('lässt Ticker und Hinweis weg, wenn sie abgeschaltet sind', async () => {
+      fetchMock.mockImplementation(async (url: string) => okResponse(url.includes('autobahn') ? {} : catalog));
+      const el = await mount({ info: true, roads: ['A565'], ticker: false, note: false });
+      el.hass = { states: { 'event.bonn_uberbruckt': { state: new Date().toISOString(), attributes: { title: 'X', link: 'https://www.xn--bonn-berbrckt-0obf.de/' } } } };
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.fline.tick')).toBeNull();
+      expect(el.shadowRoot!.querySelector('.note')).toBeNull();
+    });
+
+    it('öffnet beim Antippen einer Strecke die Wochenübersicht und schließt sie wieder', async () => {
+      vi.setSystemTime(new Date(2026, 11, 18, 9, 0));
+      const rows = Array.from({ length: 28 * 24 }, (_, i) => {
+        const t = new Date(2026, 10, 20, 0).getTime() + i * 3_600_000;
+        return { start: t, mean: new Date(t).getHours() === 8 ? 25 : 12 };
+      });
+      const callWS = vi.fn(async (m: unknown) => ((m as { type: string }).type === 'recorder/statistics_during_period' ? { 'sensor.a': rows } : {}));
+      const el = await mount({ routes: [{ name: 'Schule', entities: ['sensor.a'] }] });
+      el.hass = { states: { 'sensor.a': { state: '12' } }, callWS };
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.week')).toBeNull();
+      el.shadowRoot!.querySelector<HTMLElement>('.route')!.click();
+      await settle(el);
+      const week = el.shadowRoot!.querySelector('.week')!;
+      expect(week.textContent).toContain('Wann ist es frei? · Schule');
+      expect(week.querySelectorAll('.wc')).toHaveLength(7 * 17);
+      expect(week.querySelector('.wsum')!.textContent!.replace(/\s+/g, ' ')).toContain('Am zähesten: Mo 8 Uhr (25 min)');
+      await vi.advanceTimersByTimeAsync(30_000);
+      await settle(el);
+      expect(el.shadowRoot!.querySelector('.week')).toBeNull();
+    });
+  });
+
   describe('Hell und Dunkel', () => {
     it('ist ohne Angaben dunkel', async () => {
       const el = await mount({});

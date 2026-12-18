@@ -9,6 +9,8 @@ import { leaveBy, overallStatus } from './status';
 import { discoverRoutes, median, summarizeRoute, type EntityStates, type RouteSummary } from './travel';
 import { loadPlanned, nearPlanned, plannedLabel, type Planned } from './planned';
 import { loadRiver, riverLabel, type River } from './river';
+import { findTicker, tickerAge, tickerFresh, type TickerItem } from './ticker';
+import { WEEK_DAYS, WEEK_HOURS, weekGrid, weekShade } from './week';
 import { KEEP_MS, addSample, laterHint, parseHistory, routeRoads, trendOf, type Sample } from './trend';
 import './tile';
 
@@ -73,6 +75,11 @@ export class TrafficCard extends LitElement {
   private plannedRun = 0;
   @state() private river?: River | null;
   private riverTimer?: ReturnType<typeof setInterval>;
+  @state() private ticker: TickerItem | null = null;
+  /** Stündliche Mittelwerte der letzten Wochen je Sensor, für die Wochenübersicht. */
+  private stats = new Map<string, StatisticRow[]>();
+  @state() private weekIndex: number | null = null;
+  private weekTimer?: ReturnType<typeof setTimeout>;
   /** Übliche Fahrzeit je Sensor für die laufende Stunde, aus dem Verlauf von Home Assistant. */
   @state() private usual = new Map<string, number>();
   private usualTimer?: ReturnType<typeof setInterval>;
@@ -514,6 +521,80 @@ export class TrafficCard extends LitElement {
     }
     .mapcard {
       padding: 14px;
+      position: relative;
+    }
+    .route {
+      cursor: pointer;
+    }
+    .route.open {
+      outline: 2px solid var(--text);
+      outline-offset: -2px;
+    }
+    .week .hd h2 {
+      flex: none;
+    }
+    .week {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      background: var(--card);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .wgrid {
+      display: grid;
+      grid-template-columns: 26px repeat(17, minmax(0, 1fr));
+      gap: 3px;
+      flex: 1;
+      align-content: start;
+    }
+    .wh,
+    .wd {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      align-self: center;
+    }
+    .wd {
+      text-align: left;
+      font-weight: 600;
+    }
+    .wd.today {
+      color: var(--text);
+    }
+    .wc {
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: color-mix(in srgb, var(--bad) var(--s), color-mix(in srgb, var(--good) 22%, var(--inner)));
+    }
+    .wc.none {
+      background: var(--inner);
+    }
+    .wc.wnow {
+      outline: 2px solid var(--text);
+      outline-offset: -2px;
+    }
+    .wsum {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .wsum .good {
+      color: var(--good);
+    }
+    .wsum .bad {
+      color: var(--bad);
     }
     .center {
       position: relative;
@@ -595,6 +676,21 @@ export class TrafficCard extends LitElement {
     .fline.plan {
       color: var(--muted);
     }
+    .fline.tick::before {
+      content: attr(data-src);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--rain) 18%, transparent);
+      color: var(--rain);
+    }
+    .note {
+      font-weight: 600;
+      color: var(--text);
+    }
     .fline.plan::before {
       content: 'geplant';
       font-size: 10.5px;
@@ -616,7 +712,21 @@ export class TrafficCard extends LitElement {
     this._hass = value;
     this.applyTheme();
     this.updateTravel();
+    this.updateTicker();
     if (this.usualState === 'idle' && this.isConnected) void this.loadUsual();
+  }
+
+  private updateTicker(): void {
+    const states = (this._hass as { states?: EntityStates } | undefined)?.states;
+    const next = this.config ? findTicker(states, this.config.ticker) : null;
+    if (next?.title !== this.ticker?.title || next?.at !== this.ticker?.at) this.ticker = next;
+  }
+
+  /** Antippen einer Strecke zeigt in der Mitte, wann sie üblicherweise frei ist. */
+  private openWeek(index: number | null): void {
+    clearTimeout(this.weekTimer);
+    this.weekIndex = index === this.weekIndex ? null : index;
+    if (this.weekIndex !== null) this.weekTimer = setTimeout(() => (this.weekIndex = null), EXPAND_MS);
   }
   get hass(): unknown {
     return this._hass;
@@ -630,6 +740,7 @@ export class TrafficCard extends LitElement {
     this.plannedRun = 0;
     this.applyTheme();
     this.updateTravel();
+    this.updateTicker();
     if (this.isConnected) {
       this.startInfo();
       this.startRiver();
@@ -674,6 +785,8 @@ export class TrafficCard extends LitElement {
     this.expandedId = null;
     clearTimeout(this.retryTimer);
     clearTimeout(this.expandTimer);
+    clearTimeout(this.weekTimer);
+    this.weekIndex = null;
     clearInterval(this.clockTimer);
     clearInterval(this.infoTimer);
     clearInterval(this.usualTimer);
@@ -737,6 +850,7 @@ export class TrafficCard extends LitElement {
       if (config !== this.config) return;
       const usual = new Map<string, number>();
       const usualNext = new Map<string, number>();
+      this.stats = new Map(ids.map((id) => [id, result?.[id] ?? []]));
       const next = new Date(now.getTime() + 3_600_000);
       for (const id of ids) {
         const value = usualMinutes(result?.[id], now);
@@ -749,6 +863,7 @@ export class TrafficCard extends LitElement {
     } catch {
       this.usual = new Map();
       this.usualNext = new Map();
+      this.stats = new Map();
     } finally {
       if (config === this.config && this.isConnected) this.usualState = 'done';
     }
@@ -877,13 +992,21 @@ export class TrafficCard extends LitElement {
               </div>
               ${notices.length > MAX_NOTICES ? html`<div class="fsub">+${notices.length - MAX_NOTICES} weitere</div>` : nothing}`;
     const planned = this.planned ? nearPlanned(this.planned, this.home(), config.radius_km).slice(0, MAX_PLANNED) : [];
-    const next =
-      planned.length > 0
-        ? html`<div class="flines planned">${planned.map((p) => html`<div class="fline plan">${plannedLabel(p)}</div>`)}</div>`
-        : nothing;
+    const ticker = this.ticker && tickerFresh(this.ticker, Date.now()) ? this.ticker : null;
+    const lower = [
+      ...planned.slice(0, ticker ? MAX_PLANNED - 1 : MAX_PLANNED).map((p) => html`<div class="fline plan">${plannedLabel(p)}</div>`),
+      ...(ticker
+        ? [
+            html`<div class="fline tick" data-src=${config.ticker === 'auto' ? 'Bonn überbrückt' : 'Meldung'}>
+              ${[tickerAge(ticker.at, Date.now()), ticker.title].filter((t) => t !== '').join(' · ')}
+            </div>`,
+          ]
+        : []),
+    ];
+    const next = lower.length > 0 ? html`<div class="flines planned">${lower}</div>` : nothing;
     return html`<section class="card info">
       <div class="field meldungen">
-        <div class="hd"><h2>Autobahnen in der Nähe</h2><span class="r">Umkreis ${config.radius_km} km</span></div>
+        <div class="hd"><h2>Autobahnen in der Nähe</h2><span class="r">${config.note ? html`<b class="note">${config.note}</b> · ` : nothing}Umkreis ${config.radius_km} km</span></div>
         ${roads}${body}${next}
       </div>
     </section>`;
@@ -1014,7 +1137,7 @@ export class TrafficCard extends LitElement {
           const leave =
             has && route.arrive !== '' && (!route.weekdays || workday) ? leaveBy(route.arrive, s.minutes as number, today) : null;
           return html`
-            <div class="route ${hit ? `hit ${hit.level}` : ''}">
+            <div class="route ${hit ? `hit ${hit.level}` : ''} ${this.weekIndex === index ? 'open' : ''}" @click=${() => this.openWeek(index)}>
               <div class="rhead">
                 <div class="rname">${route.name}</div>
                 ${hit ? html`<div class="ralert">${hit.road} ${hit.label}</div>` : nothing}
@@ -1037,6 +1160,38 @@ export class TrafficCard extends LitElement {
     </section>`;
   }
 
+  private renderWeek() {
+    const route = this.weekIndex === null ? undefined : this.routes[this.weekIndex];
+    if (!route) return nothing;
+    const grid = weekGrid(route.entities.map((id) => this.stats.get(id)));
+    const now = new Date();
+    const today = (now.getDay() + 6) % 7;
+    const at = (c: { day: number; hour: number; minutes: number }) => `${WEEK_DAYS[c.day]} ${c.hour} Uhr (${c.minutes} min)`;
+    return html`<div class="week" @click=${() => this.openWeek(null)}>
+      <div class="hd"><h2>Wann ist es frei? · ${route.name}</h2><span class="r">letzte 4 Wochen</span></div>
+      ${grid
+        ? html`<div class="wgrid">
+              <span></span>${WEEK_HOURS.map((h) => html`<span class="wh">${h}</span>`)}
+              ${grid.cells.map(
+                (day, di) => html`<span class="wd ${di === today ? 'today' : ''}">${WEEK_DAYS[di]}</span>${day.map((m, hi) =>
+                    m === null
+                      ? html`<span class="wc none"></span>`
+                      : html`<span
+                          class="wc ${di === today && WEEK_HOURS[hi] === now.getHours() ? 'wnow' : ''}"
+                          style="--s: ${Math.round(weekShade(m, grid) * 100)}%"
+                          >${m}</span
+                        >`,
+                  )}`,
+              )}
+            </div>
+            <div class="wsum">
+              ${grid.best ? html`<span>Werktags am ruhigsten: <b class="good">${at(grid.best)}</b></span>` : nothing}
+              ${grid.worst ? html`<span>Am zähesten: <b class="bad">${at(grid.worst)}</b></span>` : nothing}
+            </div>`
+        : html`<div class="fnone">Noch zu wenig Verlauf in Home Assistant. Die Übersicht füllt sich in den nächsten Tagen.</div>`}
+    </div>`;
+  }
+
   private renderCenter(config: CardConfig) {
     const index = this.mapIndex % Math.max(config.map.length, 1);
     const id = config.map[index];
@@ -1057,6 +1212,7 @@ export class TrafficCard extends LitElement {
         ${source
           ? html`<div class="center" @tc-toggle=${this.onMapToggle}><tc-tile .source=${source}></tc-tile></div>`
           : html`<div class="frame center">Verkehrslage folgt</div>`}
+        ${this.renderWeek()}
       </section>
     `;
   }
