@@ -1,4 +1,4 @@
-# ha-traffic-card
+# Verkehrskarte fÃ¼rs Wall Panel
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 

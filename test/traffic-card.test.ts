@@ -144,7 +144,7 @@ describe('traffic-card', () => {
 
   it('meldet sich bei Home Assistant als Karte an und nennt ihre Größe', () => {
     const cards = (window as unknown as { customCards: { type: string; name: string }[] }).customCards;
-    expect(cards.filter((c) => c.type === 'traffic-card')).toEqual([expect.objectContaining({ name: 'Traffic Card' })]);
+    expect(cards.filter((c) => c.type === 'traffic-card')).toEqual([expect.objectContaining({ name: 'ha-traffic-card' })]);
     expect((document.createElement('traffic-card') as TrafficCard).getCardSize()).toBe(12);
   });
 
