@@ -1,4 +1,4 @@
-# Verkehrskarte fÃ¼rs Wall Panel
+# Verkehrskarte fürs Wall Panel
 
 Eine Home-Assistant-Dashboard-Karte, die ein Wandpanel mit einem Verkehrs-Lagebild füllt.
 
