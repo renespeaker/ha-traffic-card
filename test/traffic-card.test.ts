@@ -409,10 +409,26 @@ describe('traffic-card', () => {
   });
 
   describe('Umschalter', () => {
-    const buttons = (el: TrafficCard) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('header button.toggle')];
+    const buttons = (el: TrafficCard) => [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.side button.toggle')];
     const ids = (el: TrafficCard, name: 'left' | 'right') => tiles(el, name).map((t) => t.source?.id);
     const config = { left: ['a'], right: ['b'], toggles: [{ name: 'Köln', right: ['c', 'd'] }] };
     beforeEach(() => localStorage.clear());
+
+    it('setzt die Umschalter in die Überschrift ihres Kamerabereichs, mit dem eigenen Namen als erstem Knopf', async () => {
+      const el = await mount({ ...config, left_name: 'Bonn', right_name: 'Flughafen' });
+      expect(side(el, 'left').querySelector('h2')!.textContent).toBe('Kameras · Bonn');
+      expect(side(el, 'left').querySelectorAll('button')).toHaveLength(0);
+      const tabs = [...side(el, 'right').querySelectorAll<HTMLButtonElement>('button.tab')];
+      expect(tabs.map((b) => b.textContent!.trim())).toEqual(['Flughafen', 'Köln']);
+      expect(tabs[0].getAttribute('aria-pressed')).toBe('true');
+      tabs[1].click();
+      await el.updateComplete;
+      expect(ids(el, 'right')).toEqual(['c', 'd']);
+      side(el, 'right').querySelector<HTMLButtonElement>('button.base')!.click();
+      await el.updateComplete;
+      expect(ids(el, 'right')).toEqual(['b']);
+      expect(el.shadowRoot!.querySelector('header button')).toBeNull();
+    });
 
     it('zeigt ohne Umschalter keinen Knopf', async () => {
       const el = await mount({ left: ['a'] });
