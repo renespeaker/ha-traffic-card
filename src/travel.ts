@@ -78,7 +78,9 @@ export function discoverRoutes(states: EntityStates | undefined, order: string[]
   const routes: (DiscoveredRoute & { key: string })[] = [];
   for (const [id, entity] of Object.entries(states ?? {})) {
     const attributes = entity?.attributes ?? {};
-    if (!id.startsWith('sensor.') || typeof attributes.attribution !== 'string' || !/waze/i.test(attributes.attribution)) continue;
+    // Ist Waze gerade nicht erreichbar, fehlt der Hinweis „Powered by Waze“; dann am Namen des Sensors erkennen.
+    const byAttribution = typeof attributes.attribution === 'string' && /waze/i.test(attributes.attribution);
+    if (!id.startsWith('sensor.') || !(byAttribution || /waze/i.test(id))) continue;
     const name = typeof attributes.friendly_name === 'string' && attributes.friendly_name.trim() !== '' ? attributes.friendly_name.trim() : id;
     routes.push({ key: name, name: shortRouteName(name), via: typeof attributes.route === 'string' ? attributes.route : '', entities: [id], arrive: '' });
   }
