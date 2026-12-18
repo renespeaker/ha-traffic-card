@@ -92,7 +92,7 @@ function routeList(raw: unknown): RouteConfig[] {
 
 function routeOrderOf(raw: unknown): string[] {
   if (raw === undefined) return [];
-  if (!isStringList(raw)) throw new Error('traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Schule, KiTa]');
+  if (!isStringList(raw)) throw new Error('traffic-card: route_order muss eine Liste von Kachelnamen sein, z. B. [Büro, Sportplatz]');
   return raw;
 }
 
@@ -100,7 +100,7 @@ const TIME_RE = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 function arriveMap(raw: unknown): Record<string, string> {
   if (raw === undefined) return {};
-  const hint = 'traffic-card: arrive muss Kachelnamen mit Uhrzeiten nennen, z. B. Schule: "07:55"';
+  const hint = 'traffic-card: arrive muss Kachelnamen mit Uhrzeiten nennen, z. B. Büro: "07:55"';
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(hint);
   const out: Record<string, string> = {};
   for (const [name, time] of Object.entries(raw)) {

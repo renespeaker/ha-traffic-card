@@ -7,7 +7,7 @@ Hintergrund: „Verkehrs-Lagebild: Planungsstand“ und „Webcam-Katalog Bonn/K
 
 ## 1. Zweck
 
-Das Wandpanel im Flur soll auf einen Blick zeigen, wie die Verkehrslage rund um Beuel ist: morgens vor der Abfahrt und zwischendurch am Tag. Es ist eine Anzeige. Auswertung, Verlauf und Sensorik gehören zu RegioRadar, einer eigenen Software, die später dieselben Quellen nutzt.
+Das Wandpanel im Flur soll auf einen Blick zeigen, wie die Verkehrslage in der Umgebung ist: morgens vor der Abfahrt und zwischendurch am Tag. Es ist eine Anzeige. Auswertung, Verlauf und Sensorik gehören zu RegioRadar, einer eigenen Software, die später dieselben Quellen nutzt.
 
 ## 2. Ziele
 

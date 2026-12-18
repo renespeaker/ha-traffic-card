@@ -9,8 +9,8 @@ describe('overallStatus', () => {
   });
 
   it('wird gelb bei erhöhter Fahrzeit oder einer Autobahnwarnung', () => {
-    expect(overallStatus({ ...quiet, routes: [{ name: 'Beuel → Köln', level: 'warn', label: '+8 min' }] })).toEqual({
-      level: 'warn', label: 'Lage angespannt', reasons: ['Beuel → Köln +8 min'],
+    expect(overallStatus({ ...quiet, routes: [{ name: 'Zuhause → Köln', level: 'warn', label: '+8 min' }] })).toEqual({
+      level: 'warn', label: 'Lage angespannt', reasons: ['Zuhause → Köln +8 min'],
     });
     expect(overallStatus({ ...quiet, notices: [{ road: 'A59', kind: 'warning', title: 'A59 | Köln - Bonn', detail: 'Stau' }] }).level).toBe('warn');
   });

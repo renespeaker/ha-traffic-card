@@ -56,7 +56,7 @@ describe('loadNotices', () => {
 
 describe('Umkreis und Lage je Autobahn', () => {
   const home = { lat: 50.75, lon: 7.13 };
-  const near: Notice = { road: 'A59', kind: 'warning', title: 'A59 | Beuel', detail: '', lat: 50.76, lon: 7.12, jam: 'stau' };
+  const near: Notice = { road: 'A59', kind: 'warning', title: 'A59 | Bonn', detail: '', lat: 50.76, lon: 7.12, jam: 'stau' };
   const far: Notice = { road: 'A3', kind: 'warning', title: 'A3 | Passau', detail: '', lat: 48.74, lon: 13.11 };
   const noPos: Notice = { road: 'A565', kind: 'closure', title: 'A565 | Bonn-Nord', detail: '' };
 

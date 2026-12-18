@@ -34,8 +34,8 @@ describe('Tendenz der Fahrzeit', () => {
 describe('Strecken und Meldungen', () => {
   it('findet die Straßen im Weg', () => {
     expect(routeRoads('A59 · A565')).toEqual(['A59', 'A565']);
-    expect(routeRoads('B 56, Königswinterer Str.')).toEqual(['B56']);
-    expect(routeRoads('Hans-Böckler-Str.')).toEqual([]);
+    expect(routeRoads('B 56, Hauptstr.')).toEqual(['B56']);
+    expect(routeRoads('Lindenallee')).toEqual([]);
   });
 
   it('nennt eine bessere Abfahrt in der nächsten Stunde', () => {
