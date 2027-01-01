@@ -244,6 +244,20 @@ describe('tc-tile', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
+    it('öffnet die Live-Seite eines Bildes nur vergrößert und über den Knopf', async () => {
+      const el = await mount({ source: source({ page: 'https://example.org/live' }) });
+      expect(el.shadowRoot!.querySelector('button.page')).toBeNull();
+      el.expanded = true;
+      await el.updateComplete;
+      const toggled = vi.fn();
+      el.addEventListener('tc-toggle', toggled);
+      el.shadowRoot!.querySelector<HTMLElement>('button.page')!.click();
+      expect(open).toHaveBeenCalledWith('https://example.org/live', '_blank');
+      expect(toggled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(45_000);
+      expect(opened.close).toHaveBeenCalled();
+    });
+
     it('lädt nichts ein und sagt, dass Antippen die Seite öffnet', async () => {
       const el = await mount({ source: link() });
       expect(el.shadowRoot!.querySelector('img, iframe, video, a')).toBeNull();

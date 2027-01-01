@@ -669,6 +669,19 @@ var Ne = {
 			live: "kennedybruecke-live"
 		},
 		{
+			id: "kennedybruecke-schwenk",
+			name: "Kennedybrücke (Schwenkkamera)",
+			group: "Rhein",
+			kind: "image",
+			url: "https://cs3.wettercomassets.com/thumbnails/variants/534d43b0bb260/1200_675.jpg",
+			access: "direct",
+			interval_s: 300,
+			operator: "wetter.com",
+			attribution: "wetter.com",
+			notes: "Kamera am Beueler Ufer, schwenkt von der Kennedybrücke bis zur Beethovenhalle. Gezeigt wird das Vorschaubild der Seite; Takt geschätzt. Das Livevideo läuft nur auf wetter.com und öffnet sich dort in einem neuen Tab.",
+			page: "https://www.wetter.com/hd-live-webcams/deutschland/bonn-kennedybruecke/534d43b0bb260/"
+		},
+		{
 			id: "nordbruecke",
 			name: "Nordbrücke (Friedrich-Ebert-Brücke)",
 			group: "Rhein",
@@ -986,7 +999,7 @@ function Ve(e, t) {
 		let n = e[t];
 		typeof n == "string" && n.trim() !== "" && (r[t] = n);
 	}
-	return e.interactive === !0 && (r.interactive = !0), r;
+	return typeof e.page == "string" && /^https?:\/\//i.test(e.page) && (r.page = e.page), e.interactive === !0 && (r.interactive = !0), r;
 }
 function He(e) {
 	if (!ze(e)) throw Error("Katalog ist kein Objekt");
@@ -1021,6 +1034,7 @@ function We() {
 }
 var Ge = [
 	"kennedybruecke-bild",
+	"kennedybruecke-schwenk",
 	"nordbruecke",
 	"brassertufer",
 	"bonn-stadtkameras"
@@ -14664,7 +14678,7 @@ var Qu, $u = 1e4, ed = 3e4, td = 6e4, nd = (Qu = class extends Oe {
 	}
 	openLink() {
 		let e = this.usable;
-		e && this.linkState !== "open" && (this.linkWindow = window.open(e.url, "_blank"), this.linkWindow ? (this.linkState = "open", this.linkTimer = setTimeout(() => this.closeLink(), this.linkCloseS * 1e3)) : this.linkState = "blocked");
+		e && this.linkState !== "open" && (this.linkWindow = window.open(e.page ?? e.url, "_blank"), this.linkWindow ? (this.linkState = "open", this.linkTimer = setTimeout(() => this.closeLink(), this.linkCloseS * 1e3)) : this.linkState = "blocked");
 	}
 	closeLink() {
 		clearTimeout(this.linkTimer), this.linkTimer = void 0, this.linkWindow?.close(), this.linkWindow = void 0, this.linkState = "idle";
@@ -14721,6 +14735,9 @@ var Qu, $u = 1e4, ed = 3e4, td = 6e4, nd = (Qu = class extends Oe {
         ${e.kind === "link" ? P`<span class="open">${this.linkState === "open" ? "geöffnet" : this.linkState === "blocked" ? "Pop-up blockiert" : "↗"}</span>` : F}
       </div>
       ${e.interactive && e.kind === "embed" && !t ? P`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>` : P`<div class="hit" @click=${e.kind === "link" && !t ? this.openLink : this.toggle}></div>`}
+      ${e.page !== void 0 && this.expanded && !t ? P`<button class="page" @click=${this.openLink}>
+            ${this.linkState === "open" ? "Live ist geöffnet" : this.linkState === "blocked" ? "Pop-up blockiert" : "Live ansehen ↗"}
+          </button>` : F}
     `;
 	}
 }, Qu.styles = o`
@@ -14863,6 +14880,19 @@ var Qu, $u = 1e4, ed = 3e4, td = 6e4, nd = (Qu = class extends Oe {
       color: #fff;
       font-size: 17px;
       line-height: 1;
+      cursor: pointer;
+    }
+    button.page {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font: 600 15px/1 Inter, Roboto, system-ui, sans-serif;
       cursor: pointer;
     }
     .hit {

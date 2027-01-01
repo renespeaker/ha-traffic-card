@@ -183,6 +183,19 @@ export class TcTile extends LitElement {
       line-height: 1;
       cursor: pointer;
     }
+    button.page {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font: 600 15px/1 Inter, Roboto, system-ui, sans-serif;
+      cursor: pointer;
+    }
     .hit {
       position: absolute;
       inset: 0;
@@ -284,7 +297,7 @@ export class TcTile extends LitElement {
   private openLink(): void {
     const src = this.usable;
     if (!src || this.linkState === 'open') return;
-    this.linkWindow = window.open(src.url, '_blank');
+    this.linkWindow = window.open(src.page ?? src.url, '_blank');
     if (!this.linkWindow) {
       this.linkState = 'blocked';
       return;
@@ -394,6 +407,11 @@ export class TcTile extends LitElement {
       ${src.interactive && src.kind === 'embed' && !blocked
         ? html`<button class="zoom" aria-label="vergrößern oder verkleinern" @click=${this.toggle}>⤢</button>`
         : html`<div class="hit" @click=${src.kind === 'link' && !blocked ? this.openLink : this.toggle}></div>`}
+      ${src.page !== undefined && this.expanded && !blocked
+        ? html`<button class="page" @click=${this.openLink}>
+            ${this.linkState === 'open' ? 'Live ist geöffnet' : this.linkState === 'blocked' ? 'Pop-up blockiert' : 'Live ansehen ↗'}
+          </button>`
+        : nothing}
     `;
   }
 }
