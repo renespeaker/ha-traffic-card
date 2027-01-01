@@ -42,7 +42,7 @@ Ohne weitere Angaben zeigt die Karte den mitgelieferten Katalog (Bonn, Hangelar,
 type: custom:traffic-card
 title: Lagebild
 subtitle: Bonn
-left: [kennedybruecke-bild, nordbruecke, brassertufer, bonn-stadtkameras]
+left: [kennedybruecke-bild, kennedybruecke-schwenk, nordbruecke, brassertufer, bonn-stadtkameras]
 right: [hangelar-11, hangelar-29, hangelar-vorfeld, flughafen-t1c, flughafen-t2, flughafen-cargo]
 left_name: Bonn                        # Überschrift der Kamerabereiche
 right_name: Flughafen
@@ -156,6 +156,7 @@ note: Nordbrücke für Autos voraussichtlich ab Q2 2028   # fester Hinweis oben 
 | `notes` | nein | Eigenheiten, z. B. Zeitstempel in UTC |
 | `interactive` | nein | `true` bei eingebetteten Seiten, die bedient werden müssen (Player mit Startknopf): Antippen geht an die Seite, vergrößert wird über den Knopf oben rechts |
 | `live` | nein | Kennung einer Live-Quelle: Antippen vergrößert die Kachel und zeigt dort die Live-Quelle (z. B. Standbild der Kennedybrücke → Live-Player). Vergrößert bleibt sie fünf Minuten offen |
+| `page` | nein | Seite des Betreibers mit dem Livevideo: Vergrößert zeigt die Kachel den Knopf „Live ansehen“, der die Seite in einem neuen Tab öffnet und nach `link_close_s` Sekunden wieder schließt (z. B. Schwenkkamera an der Kennedybrücke) |
 
 Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 
@@ -172,7 +173,7 @@ Fehlerhafte Einträge werden übersprungen und in der Browserkonsole genannt.
 
 ## 7. Prüfliste am Wandpanel
 
-- [ ] Alle 16 Kacheln zeigen ein Bild oder „keine Verbindung“.
+- [ ] Alle Kacheln zeigen ein Bild oder „keine Verbindung“.
 - [ ] Nichts ist abgeschnitten, es gibt keine Rollbalken.
 - [ ] Eine Stadtkamera wechselt binnen 20 Sekunden das Bild.
 - [ ] Eine Kachel lässt sich vergrößern und schließt nach 30 Sekunden von selbst.

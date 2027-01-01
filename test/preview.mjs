@@ -83,6 +83,12 @@ for (const [file, dark] of shots) {
     </script></body></html>`);
   await page.waitForTimeout(2500);
   await page.screenshot({ path: file });
+  // Zusätzliche Ansicht: Schwenkkamera vergrößert (nur mit EXTRA=Ordner)
+  if (process.env.EXTRA) {
+    await page.locator('tc-tile', { hasText: 'Schwenkkamera' }).locator('.hit').click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${process.env.EXTRA}/gross-${dark ? 'dunkel' : 'hell'}.png` });
+  }
   await ctx.close();
   console.log(file);
 }

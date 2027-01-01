@@ -20,6 +20,8 @@ export interface Source {
   interactive?: boolean;
   /** Kennung einer Live-Quelle, die beim Antippen (vergrößert) statt dieser Kachel läuft. */
   live?: string;
+  /** Seite des Betreibers mit dem Livevideo: vergrößert zeigt die Kachel einen Knopf, der sie in einem neuen Tab öffnet. */
+  page?: string;
 }
 
 export interface Catalog {
@@ -78,6 +80,7 @@ function parseSource(entry: unknown, index: number): Source | string {
     const value = entry[field];
     if (typeof value === 'string' && value.trim() !== '') source[field] = value;
   }
+  if (typeof entry.page === 'string' && /^https?:\/\//i.test(entry.page)) source.page = entry.page;
   if (entry.interactive === true) source.interactive = true;
   return source;
 }
