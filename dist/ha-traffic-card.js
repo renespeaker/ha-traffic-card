@@ -675,10 +675,10 @@ var Ne = {
 			kind: "image",
 			url: "https://cs3.wettercomassets.com/thumbnails/variants/534d43b0bb260/1200_675.jpg",
 			access: "direct",
-			interval_s: 300,
+			interval_s: 900,
 			operator: "wetter.com",
 			attribution: "wetter.com",
-			notes: "Kamera am Beueler Ufer, schwenkt von der Kennedybrücke bis zur Beethovenhalle. Gezeigt wird das Vorschaubild der Seite; Takt geschätzt. Das Livevideo läuft nur auf wetter.com und öffnet sich dort in einem neuen Tab.",
+			notes: "Kamera am Beueler Ufer, schwenkt von der Kennedybrücke bis zur Beethovenhalle. Gezeigt wird das Vorschaubild der Seite; gemessen am 02.01.2027 gilt ein Bild rund 15 Minuten, danach erzeugt wetter.com beim Abruf ein neues. Das Livevideo läuft nur auf wetter.com und öffnet sich dort in einem neuen Tab.",
 			page: "https://www.wetter.com/hd-live-webcams/deutschland/bonn-kennedybruecke/534d43b0bb260/"
 		},
 		{
